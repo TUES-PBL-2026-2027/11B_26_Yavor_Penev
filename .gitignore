@@ -1,0 +1,24 @@
+# Backend
+/server/.env
+/server/.gradle/
+/server/build/
+/server/bin/
+/server/out/
+
+# IDEs
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+/server/nbproject/private/
+/server/nbbuild/
+/server/nbdist/
+/server/.nb-gradle/
