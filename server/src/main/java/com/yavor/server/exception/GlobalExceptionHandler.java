@@ -40,7 +40,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<GeneralErrorResponse> handleApiException(ApiException exception, HttpServletRequest request) {
         HttpStatus status = exception.getStatus();
-        log.warn("Request failed with status {}: {}", status.value(), exception.getMessage());
+
+        if (status.is5xxServerError()) {
+            log.error("Request failed with status {}: {}", status.value(), exception.getMessage(), exception);
+        } else {
+            log.warn("Request failed with status {}: {}", status.value(), exception.getMessage());
+        }
 
         return buildError(status, exception.getMessage(), request.getRequestURI());
     }
