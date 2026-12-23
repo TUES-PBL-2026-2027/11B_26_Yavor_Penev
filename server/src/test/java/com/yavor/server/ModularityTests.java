@@ -19,4 +19,18 @@ class ModularityTests {
         assertThat(modules.getModuleByName("config")).isEmpty();
         assertThat(modules.getModuleByName("exception")).isEmpty();
     }
+
+    @Test
+    void detectsAuthModule() {
+        ApplicationModules modules = ApplicationModules.of(ServerApplication.class);
+
+        assertThat(modules.getModuleByName("auth")).isPresent();
+    }
+
+    @Test
+    void detectsNotificationModule() {
+        ApplicationModules modules = ApplicationModules.of(ServerApplication.class);
+
+        assertThat(modules.getModuleByName("notification")).isPresent();
+    }
 }

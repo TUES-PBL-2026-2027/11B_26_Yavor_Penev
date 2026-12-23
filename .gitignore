@@ -4,6 +4,7 @@
 /server/build/
 /server/bin/
 /server/out/
+/uploads/
 
 # IDEs
 .idea/
