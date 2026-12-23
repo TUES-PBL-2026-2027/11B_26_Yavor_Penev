@@ -8,6 +8,7 @@ import com.yavor.server.auth.internal.repository.UserProfileRepository;
 import com.yavor.server.auth.internal.repository.UserRepository;
 import com.yavor.server.exception.custom.*;
 import com.yavor.server.notification.api.NotificationApi;
+import com.yavor.server.notification.api.NotificationPreferencesApi;
 import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,6 +36,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthTokenService authTokenService;
     private final NotificationApi notificationApi;
+    private final NotificationPreferencesApi notificationPreferencesApi;
     private final RefreshSessionService refreshSessionService;
     private final int loginMaxAttempts;
     private final long loginLockMinutes;
@@ -46,6 +48,7 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             AuthTokenService authTokenService,
             NotificationApi notificationApi,
+            NotificationPreferencesApi notificationPreferencesApi,
             RefreshSessionService refreshSessionService,
             @Value("${app.auth.login-max-attempts}") int loginMaxAttempts,
             @Value("${app.auth.login-lock-minutes}") long loginLockMinutes
@@ -55,6 +58,7 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.authTokenService = authTokenService;
         this.notificationApi = notificationApi;
+        this.notificationPreferencesApi = notificationPreferencesApi;
         this.refreshSessionService = refreshSessionService;
         this.loginMaxAttempts = loginMaxAttempts;
         this.loginLockMinutes = loginLockMinutes;
@@ -83,6 +87,7 @@ public class AuthService {
         profile.setLastName(request.lastName().trim());
 
         userProfileRepository.save(profile);
+        notificationPreferencesApi.initializePreferences(savedUser.getId());
 
         AuthTokenService.IssuedCode code = authTokenService.createCode(savedUser, AuthTokenPurpose.EMAIL_VERIFICATION);
         sendVerificationEmailAfterCommit(email, code);
