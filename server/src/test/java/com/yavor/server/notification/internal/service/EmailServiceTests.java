@@ -39,7 +39,7 @@ class EmailServiceTests {
 
         assertThat(message.getFrom()[0].toString()).isEqualTo("sender@example.com");
         assertThat(message.getRecipients(Message.RecipientType.TO)[0].toString()).isEqualTo("user@example.com");
-        assertThat(message.getSubject()).isEqualTo("Team Management System - Verify your email");
+        assertThat(message.getSubject()).isEqualTo("TMS - Verify your email");
         assertThat(message.getContent().toString())
                 .contains("Verify your email address", "123456", "10 minutes")
                 .doesNotContain("{{CODE}}", "{{EXPIRATION_MINUTES}}");
@@ -52,7 +52,7 @@ class EmailServiceTests {
         verify(mailSender).send(message);
 
         assertThat(message.getRecipients(Message.RecipientType.TO)[0].toString()).isEqualTo("user@example.com");
-        assertThat(message.getSubject()).isEqualTo("Team Management System - Reset your password");
+        assertThat(message.getSubject()).isEqualTo("TMS - Reset your password");
         assertThat(message.getContent().toString())
                 .contains("Reset your password", "654321", "10 minutes")
                 .doesNotContain("{{CODE}}", "{{EXPIRATION_MINUTES}}");

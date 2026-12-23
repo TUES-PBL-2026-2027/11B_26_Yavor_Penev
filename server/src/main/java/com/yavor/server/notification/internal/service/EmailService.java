@@ -33,7 +33,7 @@ public class EmailService implements NotificationApi {
                 recipient,
                 code,
                 expirationMinutes,
-                "Team Management System - Verify your email",
+                "TMS - Verify your email",
                 "templates/email-verification.html"
         );
     }
@@ -44,7 +44,7 @@ public class EmailService implements NotificationApi {
                 recipient,
                 code,
                 expirationMinutes,
-                "Team Management System - Reset your password",
+                "TMS - Reset your password",
                 "templates/password-reset.html"
         );
     }
