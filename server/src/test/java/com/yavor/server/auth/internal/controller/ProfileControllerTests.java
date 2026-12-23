@@ -115,7 +115,7 @@ class ProfileControllerTests {
     void requiresAuthenticationForProfileAndAvatar() throws Exception {
         mockMvc.perform(get("/api/v1/profile")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/v1/profile/avatar")).andExpect(status().isUnauthorized());
-        mockMvc.perform(put("/api/v1/profile").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/api/v1/profile").contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"firstName":"New","lastName":"Name"}
                                 """))
@@ -140,7 +140,7 @@ class ProfileControllerTests {
                 .andExpect(jsonPath("$.avatarUrl").value("/api/v1/profile/avatar"))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
 
-        mockMvc.perform(put("/api/v1/profile").header(HttpHeaders.AUTHORIZATION, bearer(firstUser))
+        mockMvc.perform(patch("/api/v1/profile").header(HttpHeaders.AUTHORIZATION, bearer(firstUser))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"firstName":"  Updated  ","lastName":"  Name  "}
@@ -166,17 +166,49 @@ class ProfileControllerTests {
     }
 
     @Test
-    void rejectsBlankProfileNames() throws Exception {
+    void updatesEachProfileNameIndependently() throws Exception {
         TestUser user = createUser();
 
-        mockMvc.perform(put("/api/v1/profile").header(HttpHeaders.AUTHORIZATION, bearer(user))
+        mockMvc.perform(patch("/api/v1/profile").header(HttpHeaders.AUTHORIZATION, bearer(user))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"lastName":"Updated"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstName").value("Test"))
+                .andExpect(jsonPath("$.lastName").value("Updated"));
+
+        mockMvc.perform(patch("/api/v1/profile").header(HttpHeaders.AUTHORIZATION, bearer(user))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName":"New"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstName").value("New"))
+                .andExpect(jsonPath("$.lastName").value("Updated"));
+
+        assertThat(getProfile(user).getFirstName()).isEqualTo("New");
+        assertThat(getProfile(user).getLastName()).isEqualTo("Updated");
+    }
+
+    @Test
+    void rejectsBlankProfileNamesAndEmptyUpdates() throws Exception {
+        TestUser user = createUser();
+
+        mockMvc.perform(patch("/api/v1/profile").header(HttpHeaders.AUTHORIZATION, bearer(user))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"firstName":" ","lastName":""}
                                 """))
                 .andExpect(status().isBadRequest());
 
+        mockMvc.perform(patch("/api/v1/profile").header(HttpHeaders.AUTHORIZATION, bearer(user))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+
         assertThat(getProfile(user).getFirstName()).isEqualTo("Test");
+        assertThat(getProfile(user).getLastName()).isEqualTo("User");
     }
 
     @Test

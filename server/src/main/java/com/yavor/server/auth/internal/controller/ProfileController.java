@@ -35,7 +35,7 @@ public class ProfileController {
                 .body(profileService.getProfile(userId));
     }
 
-    @PutMapping
+    @PatchMapping
     public ResponseEntity<ProfileResponse> updateProfile(
             @AuthenticationPrincipal UUID userId,
             @Valid @RequestBody UpdateProfileRequest request

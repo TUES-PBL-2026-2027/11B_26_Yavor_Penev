@@ -29,7 +29,7 @@ public class NotificationPreferencesController {
                 .body(notificationPreferencesApi.getPreferences(userId));
     }
 
-    @PutMapping
+    @PatchMapping
     public ResponseEntity<NotificationPreferencesView> updatePreferences(
             @AuthenticationPrincipal UUID userId,
             @Valid @RequestBody UpdateNotificationPreferencesRequest request

@@ -8,6 +8,7 @@ import com.yavor.server.auth.internal.dto.response.ProfileResponse;
 import com.yavor.server.auth.internal.entity.User;
 import com.yavor.server.auth.internal.entity.UserProfile;
 import com.yavor.server.auth.internal.repository.UserProfileRepository;
+import com.yavor.server.exception.custom.InvalidRequestException;
 import com.yavor.server.exception.custom.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,11 +40,21 @@ public class ProfileService implements AuthApi {
 
     @Transactional
     public ProfileResponse updateProfile(UUID userId, UpdateProfileRequest request) {
+        if (request.firstName() == null && request.lastName() == null) {
+            throw new InvalidRequestException("At least one profile field is required");
+        }
+
         UserProfile profile = userProfileRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User profile not found"));
 
-        profile.setFirstName(request.firstName().trim());
-        profile.setLastName(request.lastName().trim());
+        if (request.firstName() != null) {
+            profile.setFirstName(request.firstName().trim());
+        }
+
+        if (request.lastName() != null) {
+            profile.setLastName(request.lastName().trim());
+        }
+
         userProfileRepository.flush();
 
         return toProfileResponse(profile);

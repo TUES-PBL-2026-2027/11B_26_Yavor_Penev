@@ -87,7 +87,9 @@ class NotificationPreferencesControllerTests {
                 .andExpect(jsonPath("$.taskAssignmentEnabled").value(true))
                 .andExpect(jsonPath("$.deadlineReminderEnabled").value(true));
 
-        updatePreferences(user, false, true).andExpect(status().isOk())
+        updatePreferences(user, """
+                {"taskAssignmentEnabled":false}
+                """).andExpect(status().isOk())
                 .andExpect(jsonPath("$.taskAssignmentEnabled").value(false))
                 .andExpect(jsonPath("$.deadlineReminderEnabled").value(true));
 
@@ -98,7 +100,15 @@ class NotificationPreferencesControllerTests {
         assertThat(notificationPreferencesApi.getPreferences(user.id()))
                 .isEqualTo(new NotificationPreferencesView(false, true));
 
-        updatePreferences(user, true, false).andExpect(status().isOk());
+        updatePreferences(user, """
+                {"deadlineReminderEnabled":false}
+                """).andExpect(status().isOk());
+        assertThat(notificationPreferencesApi.getPreferences(user.id()))
+                .isEqualTo(new NotificationPreferencesView(false, false));
+
+        updatePreferences(user, """
+                {"taskAssignmentEnabled":true}
+                """).andExpect(status().isOk());
         getPreferences(user).andExpect(status().isOk())
                 .andExpect(jsonPath("$.taskAssignmentEnabled").value(true))
                 .andExpect(jsonPath("$.deadlineReminderEnabled").value(false));
@@ -109,7 +119,9 @@ class NotificationPreferencesControllerTests {
         TestUser firstUser = createUser();
         TestUser secondUser = createUser();
 
-        updatePreferences(firstUser, false, false).andExpect(status().isOk());
+        updatePreferences(firstUser, """
+                {"taskAssignmentEnabled":false,"deadlineReminderEnabled":false}
+                """).andExpect(status().isOk());
 
         assertThat(notificationPreferencesApi.getPreferences(firstUser.id()))
                 .isEqualTo(new NotificationPreferencesView(false, false));
@@ -118,20 +130,18 @@ class NotificationPreferencesControllerTests {
     }
 
     @Test
-    void requiresAuthenticationAndBothPreferenceFields() throws Exception {
+    void requiresAuthenticationAndAtLeastOnePreferenceField() throws Exception {
         mockMvc.perform(get(PREFERENCES_URL)).andExpect(status().isUnauthorized());
-        mockMvc.perform(put(PREFERENCES_URL).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch(PREFERENCES_URL).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"taskAssignmentEnabled":false,"deadlineReminderEnabled":false}
                                 """))
                 .andExpect(status().isUnauthorized());
 
         TestUser user = createUser();
-        mockMvc.perform(put(PREFERENCES_URL).header(HttpHeaders.AUTHORIZATION, bearer(user))
+        mockMvc.perform(patch(PREFERENCES_URL).header(HttpHeaders.AUTHORIZATION, bearer(user))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"taskAssignmentEnabled":false}
-                                """))
+                        .content("{}"))
                 .andExpect(status().isBadRequest());
 
         assertThat(notificationPreferencesApi.getPreferences(user.id()))
@@ -158,12 +168,10 @@ class NotificationPreferencesControllerTests {
         return mockMvc.perform(get(PREFERENCES_URL).header(HttpHeaders.AUTHORIZATION, bearer(user)));
     }
 
-    private ResultActions updatePreferences(TestUser user, boolean taskAssignmentEnabled, boolean deadlineReminderEnabled) throws Exception {
-        return mockMvc.perform(put(PREFERENCES_URL).header(HttpHeaders.AUTHORIZATION, bearer(user))
+    private ResultActions updatePreferences(TestUser user, String body) throws Exception {
+        return mockMvc.perform(patch(PREFERENCES_URL).header(HttpHeaders.AUTHORIZATION, bearer(user))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {"taskAssignmentEnabled":%s,"deadlineReminderEnabled":%s}
-                        """.formatted(taskAssignmentEnabled, deadlineReminderEnabled)));
+                .content(body));
     }
 
     private String bearer(TestUser user) {

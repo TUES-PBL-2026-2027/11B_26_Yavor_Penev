@@ -1,6 +1,7 @@
 package com.yavor.server.notification.internal.service;
 
 import com.yavor.server.exception.custom.ResourceNotFoundException;
+import com.yavor.server.exception.custom.InvalidRequestException;
 import com.yavor.server.notification.api.NotificationPreferencesApi;
 import com.yavor.server.notification.api.NotificationPreferencesView;
 import com.yavor.server.notification.internal.entity.NotificationPreferences;
@@ -35,14 +36,23 @@ public class NotificationPreferencesService implements NotificationPreferencesAp
 
     @Override
     @Transactional
-    public NotificationPreferencesView updatePreferences(UUID userId, boolean taskAssignmentEnabled, boolean deadlineReminderEnabled) {
+    public NotificationPreferencesView updatePreferences(UUID userId, Boolean taskAssignmentEnabled, Boolean deadlineReminderEnabled) {
+        if (taskAssignmentEnabled == null && deadlineReminderEnabled == null) {
+            throw new InvalidRequestException("At least one notification preference is required");
+        }
+
         notificationPreferencesRepository.initializeForUser(userId);
 
         NotificationPreferences preferences = notificationPreferencesRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Notification preferences not found"));
 
-        preferences.setTaskAssignmentEnabled(taskAssignmentEnabled);
-        preferences.setDeadlineReminderEnabled(deadlineReminderEnabled);
+        if (taskAssignmentEnabled != null) {
+            preferences.setTaskAssignmentEnabled(taskAssignmentEnabled);
+        }
+
+        if (deadlineReminderEnabled != null) {
+            preferences.setDeadlineReminderEnabled(deadlineReminderEnabled);
+        }
 
         return toView(preferences);
     }
