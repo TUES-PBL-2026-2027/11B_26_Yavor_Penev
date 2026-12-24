@@ -59,6 +59,21 @@ class EmailServiceTests {
     }
 
     @Test
+    void sendsTeamInvitationEmailWithEscapedContentAndLink() throws Exception {
+        emailService.sendTeamInvitationEmail(
+                "user@example.com", "Team <Project>", "Test & User", "http://localhost:5173/invitations?token=example", 7
+        );
+
+        verify(mailSender).send(message);
+
+        assertThat(message.getRecipients(Message.RecipientType.TO)[0].toString()).isEqualTo("user@example.com");
+        assertThat(message.getSubject()).isEqualTo("TMS - Team invitation");
+        assertThat(message.getContent().toString())
+                .contains("Team &lt;Project&gt;", "Test &amp; User", "http://localhost:5173/invitations?token=example", "7 days")
+                .doesNotContain("{{TEAM_NAME}}", "{{INVITER_NAME}}", "{{INVITATION_LINK}}", "{{EXPIRATION_DAYS}}");
+    }
+
+    @Test
     void throwsServiceUnavailableWhenEmailDeliveryFails() {
         MailSendException mailException = new MailSendException("SMTP unavailable");
         doThrow(mailException).when(mailSender).send(message);

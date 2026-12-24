@@ -49,11 +49,26 @@ public class EmailService implements NotificationApi {
         );
     }
 
+    @Override
+    public void sendTeamInvitationEmail(String recipient, String teamName, String inviterName, String invitationLink, long expirationDays) {
+        String content = loadTemplate("templates/team-invitation.html")
+                .replace("{{TEAM_NAME}}", HtmlUtils.htmlEscape(teamName))
+                .replace("{{INVITER_NAME}}", HtmlUtils.htmlEscape(inviterName))
+                .replace("{{INVITATION_LINK}}", HtmlUtils.htmlEscape(invitationLink))
+                .replace("{{EXPIRATION_DAYS}}", String.valueOf(expirationDays));
+
+        sendHtmlEmail(recipient, "TMS - Team invitation", content);
+    }
+
     private void sendCodeEmail(String recipient,String code,long expirationMinutes,String subject,String templatePath) {
         String content = loadTemplate(templatePath)
                 .replace("{{CODE}}", HtmlUtils.htmlEscape(code))
                 .replace("{{EXPIRATION_MINUTES}}", String.valueOf(expirationMinutes));
 
+        sendHtmlEmail(recipient, subject, content);
+    }
+
+    private void sendHtmlEmail(String recipient, String subject, String content) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, StandardCharsets.UTF_8.name());
