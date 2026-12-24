@@ -11,4 +11,5 @@ public interface TeamApi {
     Optional<TeamRole> findMemberRole(UUID teamId, UUID userId);
     List<TeamMemberSummary> findMembers(UUID teamId);
     List<UUID> findTeamIdsByUser(UUID userId);
+    void lockTeamForUpdate(UUID teamId);
 }

@@ -8,6 +8,7 @@ import com.yavor.server.exception.custom.DuplicateResourceException;
 import com.yavor.server.exception.custom.InvalidRequestException;
 import com.yavor.server.exception.custom.ResourceNotFoundException;
 import com.yavor.server.team.api.TeamRole;
+import com.yavor.server.team.event.TeamMemberRemovedEvent;
 import com.yavor.server.team.internal.dto.request.UpdateMemberRoleRequest;
 import com.yavor.server.team.internal.dto.response.TeamMemberResponse;
 import com.yavor.server.team.internal.entity.Team;
@@ -15,6 +16,7 @@ import com.yavor.server.team.internal.entity.TeamMember;
 import com.yavor.server.team.internal.entity.TeamMemberId;
 import com.yavor.server.team.internal.repository.TeamMemberRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -29,11 +31,13 @@ public class TeamMemberService {
     private final TeamMemberRepository teamMemberRepository;
     private final TeamAccessService teamAccessService;
     private final AuthApi authApi;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public TeamMemberService(TeamMemberRepository teamMemberRepository, TeamAccessService teamAccessService, AuthApi authApi) {
+    public TeamMemberService(TeamMemberRepository teamMemberRepository, TeamAccessService teamAccessService, AuthApi authApi, ApplicationEventPublisher eventPublisher) {
         this.teamMemberRepository = teamMemberRepository;
         this.teamAccessService = teamAccessService;
         this.authApi = authApi;
+        this.eventPublisher = eventPublisher;
     }
 
     TeamMember addMember(Team team, UUID userId, TeamRole role) {
@@ -112,6 +116,7 @@ public class TeamMemberService {
         }
 
         teamMemberRepository.delete(member);
+        eventPublisher.publishEvent(new TeamMemberRemovedEvent(teamId, targetUserId));
     }
 
     @Transactional
@@ -124,6 +129,7 @@ public class TeamMemberService {
         }
 
         teamMemberRepository.delete(member);
+        eventPublisher.publishEvent(new TeamMemberRemovedEvent(teamId, userId));
     }
 
     private TeamMember getMember(UUID teamId, UUID userId) {
