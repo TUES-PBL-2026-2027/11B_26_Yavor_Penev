@@ -1,8 +1,6 @@
 package com.yavor.server.auth.internal.security;
 
-import com.yavor.server.auth.internal.service.RefreshSessionService;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
+import com.yavor.server.auth.api.AccessTokenApi;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,16 +13,13 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.UUID;
 
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private final JwtUtil jwtUtil;
-    private final RefreshSessionService refreshSessionService;
+    private final AccessTokenApi accessTokenApi;
 
-    public JwtAuthenticationFilter(JwtUtil jwtUtil, RefreshSessionService refreshSessionService) {
-        this.jwtUtil = jwtUtil;
-        this.refreshSessionService = refreshSessionService;
+    public JwtAuthenticationFilter(AccessTokenApi accessTokenApi) {
+        this.accessTokenApi = accessTokenApi;
     }
 
     @Override
@@ -44,26 +39,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private void authenticate(HttpServletRequest request, String token) {
-        try {
-            Claims claims = jwtUtil.getTokenClaims(token);
+        accessTokenApi.authenticate(token).ifPresent(identity -> {
+            SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + identity.role());
+            UsernamePasswordAuthenticationToken authentication =
+                    new UsernamePasswordAuthenticationToken(identity.userId(), null, List.of(authority));
+            authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-            if (claims.getSubject() == null || claims.get("sid", String.class) == null || claims.getExpiration() == null) {
-                return;
-            }
-
-            UUID userId = UUID.fromString(claims.getSubject());
-            UUID sessionId = UUID.fromString(claims.get("sid", String.class));
-
-            refreshSessionService.getSessionRole(sessionId, userId).ifPresent(role -> {
-                SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + role.name());
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(userId, null, List.of(authority));
-                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-
-                SecurityContextHolder.getContext().setAuthentication(authentication);
-            });
-        } catch (JwtException | IllegalArgumentException exception) {
-            logger.debug("Invalid JWT token");
-        }
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+        });
     }
 }

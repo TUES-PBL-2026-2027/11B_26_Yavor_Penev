@@ -1,6 +1,6 @@
 package com.yavor.server.auth.internal.security;
 
-import com.yavor.server.auth.internal.service.RefreshSessionService;
+import com.yavor.server.auth.api.AccessTokenApi;
 import com.yavor.server.exception.dto.GeneralErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -57,7 +57,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http,JwtUtil jwtUtil,RefreshSessionService refreshSessionService,@Value("${app.auth.refresh-cookie-secure}") boolean secureCookie
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, AccessTokenApi accessTokenApi, @Value("${app.auth.refresh-cookie-secure}") boolean secureCookie
     ) throws Exception {
         CookieCsrfTokenRepository csrfTokenRepository = new CookieCsrfTokenRepository();
         csrfTokenRepository.setCookieCustomizer(cookie -> cookie.sameSite("Strict").secure(secureCookie));
@@ -80,6 +80,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/ws").permitAll()
                         .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .anyRequest().authenticated()
                 )
@@ -89,7 +90,7 @@ public class SecurityConfig {
                         .accessDeniedHandler((request, response, exception) ->
                                 writeError(request, response, HttpStatus.FORBIDDEN, "You do not have permission to perform this action"))
                 )
-                .addFilterBefore(new JwtAuthenticationFilter(jwtUtil, refreshSessionService), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new JwtAuthenticationFilter(accessTokenApi), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
