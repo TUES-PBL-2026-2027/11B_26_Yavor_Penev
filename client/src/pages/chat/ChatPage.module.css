@@ -1,0 +1,196 @@
+.chat {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    background: white;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    height: clamp(400px, calc(100dvh - 365px), 780px);
+    min-width: 0;
+    overflow: hidden;
+}
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 21px;
+    border-bottom: 1px solid var(--color-border);
+}
+.header h2 {
+    font-size: 1.12rem;
+}
+.header p {
+    color: var(--color-text-secondary);
+    font-size: 0.88rem;
+}
+.connection {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 0.87rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+}
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #d97706;
+}
+.connected .dot {
+    background: #16a34a;
+}
+.connected {
+    color: #166534;
+}
+.offline .dot {
+    background: #dc2626;
+}
+.scroll {
+    overflow-y: auto;
+    min-height: 0;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+}
+.messages {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+.older {
+    align-self: center;
+    margin-bottom: 15px;
+}
+.message {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    max-width: 82%;
+}
+.own {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+}
+.messageBody {
+    min-width: 0;
+    display: grid;
+    gap: 5px;
+}
+.own .messageBody {
+    justify-items: end;
+}
+.meta {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 0.82rem;
+    color: var(--color-text-secondary);
+}
+.meta strong {
+    color: var(--color-text);
+    font-size: 0.9rem;
+}
+.bubble {
+    padding: 10px 13px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    border-radius: 2px 11px 11px 11px;
+    background: #f0f3f8;
+    font-size: 1rem;
+}
+.own .bubble {
+    background: #e6efff;
+    border-radius: 11px 2px 11px 11px;
+}
+.deleted {
+    color: #798394;
+    font-style: italic;
+}
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.actions button {
+    padding: 2px;
+    background: transparent;
+    border: 0;
+    color: var(--color-text-secondary);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.74rem;
+}
+.actions button:hover {
+    color: var(--color-primary);
+}
+.day {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #738095;
+    font-size: 0.75rem;
+    text-align: center;
+}
+.day::before,
+.day::after {
+    content: '';
+    height: 1px;
+    background: #edf0f4;
+    flex: 1;
+}
+.compose {
+    padding: 15px 20px;
+    border-top: 1px solid var(--color-border);
+    display: grid;
+    gap: 10px;
+}
+.composeRow {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+}
+.composeRow textarea {
+    flex: 1;
+    min-height: 45px;
+    max-height: 132px;
+    border: 1px solid #d5dce6;
+    border-radius: 9px;
+    padding: 11px 12px;
+    resize: vertical;
+    font-size: 1rem;
+    min-width: 0;
+}
+.composeRow textarea::placeholder {
+    color: #94a3b8;
+}
+.composerHint {
+    font-size: 0.73rem;
+    color: var(--color-text-secondary);
+}
+@media (max-width: 600px) {
+    .chat {
+        height: max(400px, calc(100dvh - 345px));
+    }
+    .scroll {
+        padding: 13px;
+    }
+    .header,
+    .compose {
+        padding: 12px;
+    }
+    .message {
+        max-width: 94%;
+    }
+    .connection {
+        font-size: 0.73rem;
+    }
+    .composeRow button {
+        padding-inline: 12px;
+    }
+}

@@ -1,0 +1,234 @@
+.app {
+    min-height: 100dvh;
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+    align-items: start;
+}
+.sidebar {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    background: white;
+    border-right: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    padding: 26px 16px 16px;
+    z-index: 20;
+}
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--color-text);
+    margin: 0 8px 32px;
+    font-size: 1.45rem;
+    line-height: 1.12;
+    font-weight: 750;
+    letter-spacing: -0.04em;
+}
+.brand:hover {
+    color: var(--color-text);
+}
+.brandMark {
+    width: 43px;
+    height: 43px;
+    display: block;
+    border-radius: 11px;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+.brand small {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    letter-spacing: 0;
+    margin-top: 5px;
+}
+.nav {
+    display: grid;
+    gap: 5px;
+}
+.navLabel {
+    font-size: 0.75rem;
+    font-weight: 650;
+    color: #627186;
+    padding: 6px 12px;
+    margin: 15px 0 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+}
+.navLabel:first-child {
+    margin-top: 0;
+}
+.navLink {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 48px;
+    padding: 11px 12px;
+    color: #475569;
+    font-size: 1rem;
+    font-weight: 570;
+    border-radius: 8px;
+}
+.navLink:hover {
+    background: #f3f6fb;
+    color: var(--color-primary);
+}
+.navLink.active {
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+    font-weight: 650;
+    box-shadow: inset 3px 0 var(--color-primary);
+}
+.navLink > span:nth-child(2) {
+    flex: 1;
+}
+.count {
+    font-size: 0.73rem;
+    min-width: 22px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    text-align: center;
+    border-radius: 6px;
+    padding: 2px 6px;
+}
+.sidebarFooter {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.userLink {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+    padding: 4px;
+    color: var(--color-text);
+}
+.userText {
+    min-width: 0;
+}
+.userText strong,
+.userText small {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    display: block;
+}
+.userText strong {
+    font-size: 0.92rem;
+}
+.userText small {
+    font-size: 0.78rem;
+    color: var(--color-text-secondary);
+}
+.workspace {
+    min-width: 0;
+    min-height: 100dvh;
+}
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    min-height: 72px;
+    padding: 12px clamp(18px, 3vw, 40px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    background: white;
+    border-bottom: 1px solid var(--color-border);
+}
+.topbarTitle {
+    display: flex;
+    gap: 11px;
+    align-items: center;
+    color: #6b7280;
+    font-size: 0.96rem;
+}
+.topbarTitle strong {
+    color: var(--color-text);
+    font-weight: 620;
+}
+.separator {
+    color: #cbd5e1;
+}
+.topProfile {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--color-text);
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+.content {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 36px clamp(18px, 3vw, 44px) 48px;
+    min-width: 0;
+}
+.menuButton,
+.overlay {
+    display: none;
+}
+@media (max-width: 820px) {
+    .app {
+        display: block;
+    }
+    .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 245px;
+        transform: translateX(-100%);
+        visibility: hidden;
+        transition: transform 0.18s ease;
+    }
+    .sidebar.open {
+        transform: translateX(0);
+        visibility: visible;
+    }
+    .overlay {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 19;
+        border: 0;
+        background: #0f172a65;
+    }
+    .menuButton {
+        display: grid;
+        place-items: center;
+        border: 0;
+        background: transparent;
+        padding: 7px;
+        color: var(--color-text);
+    }
+    .topProfile > span:last-child:not(:first-child) {
+        display: none;
+    }
+    .content {
+        padding-top: 22px;
+    }
+}
+@media (max-width: 480px) {
+    .topbarTitle > span:not(.separator) {
+        display: none;
+    }
+    .separator {
+        display: none;
+    }
+    .topbar {
+        padding: 10px 12px;
+    }
+    .content {
+        padding-inline: 14px;
+    }
+}
