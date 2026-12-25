@@ -1,0 +1,74 @@
+.card {
+    width: min(100%, 480px);
+    padding: 42px;
+    border-radius: 16px;
+    background: white;
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow);
+}
+.wide {
+    width: min(100%, 530px);
+}
+.heading {
+    margin-bottom: 25px;
+}
+.heading h1 {
+    font-size: 2.1rem;
+    letter-spacing: -0.045em;
+}
+.heading p {
+    color: var(--color-text-secondary);
+    margin-top: 8px;
+    font-size: 1rem;
+}
+.submit {
+    width: 100%;
+    margin-top: 5px;
+}
+.row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.94rem;
+}
+.footer {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--color-border);
+    text-align: center;
+    font-size: 0.96rem;
+    color: var(--color-text-secondary);
+}
+.footer a,
+.row a {
+    font-weight: 650;
+}
+.password {
+    position: relative;
+}
+.password input {
+    padding-right: 45px !important;
+}
+.password button {
+    position: absolute;
+    right: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    color: var(--color-text-secondary);
+    border: 0;
+    background: transparent;
+    padding: 6px;
+}
+.code {
+    font-size: 1.22rem !important;
+    letter-spacing: 0.24em;
+    font-weight: 620;
+}
+@media (max-width: 480px) {
+    .card {
+        padding: 24px;
+    }
+}
