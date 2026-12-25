@@ -6,6 +6,17 @@
 /server/out/
 /uploads/
 
+# Frontend
+/client/node_modules/
+/client/dist/
+/client/dist-ssr/
+/client/.env
+/client/.env.*
+!/client/.env.example
+/client/logs/
+/client/*.log
+/client/.eslintcache
+
 # IDEs
 .idea/
 *.iws
