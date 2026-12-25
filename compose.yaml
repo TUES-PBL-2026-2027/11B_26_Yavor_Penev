@@ -1,0 +1,79 @@
+name: tms
+
+services:
+  database:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?Set DB_NAME in .env}
+      POSTGRES_USER: ${DB_USERNAME:?Set DB_USERNAME in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${DB_PORT:?Set DB_PORT in .env}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  server:
+    build:
+      context: ./server
+    image: tms-server:local
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 7070
+      DB_URL: jdbc:postgresql://database:5432/${DB_NAME:?Set DB_NAME in .env}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      REFRESH_COOKIE_SECURE: ${REFRESH_COOKIE_SECURE:?Set REFRESH_COOKIE_SECURE in .env}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?Set CORS_ALLOWED_ORIGINS in .env}
+      TEAM_INVITATION_URL: ${TEAM_INVITATION_URL:?Set TEAM_INVITATION_URL in .env}
+      FILES_STORAGE_PATH: /app/uploads
+      MAX_FILE_SIZE: ${MAX_FILE_SIZE:?Set MAX_FILE_SIZE in .env}
+      MAX_REQUEST_SIZE: ${MAX_REQUEST_SIZE:?Set MAX_REQUEST_SIZE in .env}
+      MAIL_HOST: ${MAIL_HOST:?Set MAIL_HOST in .env}
+      MAIL_PORT: ${MAIL_PORT:?Set MAIL_PORT in .env}
+      MAIL_USERNAME: ${MAIL_USERNAME:?Set MAIL_USERNAME in .env}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:?Set MAIL_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${SERVER_PORT:?Set SERVER_PORT in .env}:7070"
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:7070/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  client:
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: /api/v1
+        VITE_WS_URL: /ws
+    image: tms-client:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${CLIENT_PORT:?Set CLIENT_PORT in .env}:80"
+    depends_on:
+      server:
+        condition: service_healthy
+        restart: true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  postgres_data:
+  uploads_data:
