@@ -33,4 +33,11 @@ class ModularityTests {
 
         assertThat(modules.getModuleByName("notification")).isPresent();
     }
+
+    @Test
+    void detectsTeamModule() {
+        ApplicationModules modules = ApplicationModules.of(ServerApplication.class);
+
+        assertThat(modules.getModuleByName("team")).isPresent();
+    }
 }
