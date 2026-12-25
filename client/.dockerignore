@@ -1,0 +1,10 @@
+.env
+.env.*
+node_modules/
+dist/
+dist-ssr/
+.idea/
+.vscode/
+logs/
+*.log
+.eslintcache
