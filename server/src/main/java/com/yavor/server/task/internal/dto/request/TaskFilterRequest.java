@@ -1,0 +1,34 @@
+package com.yavor.server.task.internal.dto.request;
+
+import com.yavor.server.task.api.TaskPriority;
+import com.yavor.server.task.api.TaskStatus;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
+import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.time.Instant;
+import java.util.UUID;
+
+public record TaskFilterRequest(
+        @Size(max = 200)
+        String search,
+        TaskStatus status,
+        TaskPriority priority,
+        UUID assigneeUserId,
+        Boolean unassigned,
+        Boolean overdue,
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+        Instant dueFrom,
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+        Instant dueTo,
+        TaskSortBy sortBy,
+        Sort.Direction direction,
+        @Min(0)
+        Integer page,
+        @Min(1)
+        @Max(100)
+        Integer size
+) {
+}

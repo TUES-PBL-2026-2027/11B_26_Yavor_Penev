@@ -5,6 +5,7 @@ import com.yavor.server.team.api.TeamApi;
 import com.yavor.server.team.api.TeamMemberSummary;
 import com.yavor.server.team.api.TeamRole;
 import com.yavor.server.team.api.TeamSummary;
+import com.yavor.server.team.event.TeamCreatedEvent;
 import com.yavor.server.team.internal.dto.request.CreateTeamRequest;
 import com.yavor.server.team.internal.dto.request.UpdateTeamRequest;
 import com.yavor.server.team.internal.dto.response.TeamResponse;
@@ -14,6 +15,8 @@ import com.yavor.server.team.internal.entity.TeamMemberId;
 import com.yavor.server.team.internal.repository.TeamMemberRepository;
 import com.yavor.server.team.internal.repository.TeamRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -27,12 +30,14 @@ public class TeamService implements TeamApi {
     private final TeamMemberRepository teamMemberRepository;
     private final TeamMemberService teamMemberService;
     private final TeamAccessService teamAccessService;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public TeamService(TeamRepository teamRepository, TeamMemberRepository teamMemberRepository, TeamMemberService teamMemberService, TeamAccessService teamAccessService) {
+    public TeamService(TeamRepository teamRepository, TeamMemberRepository teamMemberRepository, TeamMemberService teamMemberService, TeamAccessService teamAccessService, ApplicationEventPublisher eventPublisher) {
         this.teamRepository = teamRepository;
         this.teamMemberRepository = teamMemberRepository;
         this.teamMemberService = teamMemberService;
         this.teamAccessService = teamAccessService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -43,6 +48,7 @@ public class TeamService implements TeamApi {
 
         Team savedTeam = teamRepository.save(team);
         TeamMember owner = teamMemberService.addMember(savedTeam, userId, TeamRole.OWNER);
+        eventPublisher.publishEvent(new TeamCreatedEvent(savedTeam.getId()));
 
         return toResponse(savedTeam, owner.getRole());
     }
@@ -124,6 +130,12 @@ public class TeamService implements TeamApi {
         return teamMemberRepository.findAllByUserId(userId).stream()
                 .map(member -> member.getId().getTeamId())
                 .toList();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockTeamForUpdate(UUID teamId) {
+        teamAccessService.getTeamForUpdate(teamId);
     }
 
     private TeamResponse toResponse(Team team, TeamRole role) {
