@@ -45,7 +45,7 @@ export default function VerifyEmailPage() {
                 {resend.isSuccess && (
                     <Alert type="success">If the address is eligible, a new code has been requested.</Alert>
                 )}
-                <Field label="Email" htmlFor="verify-email" error={errors.email?.message}>
+                <Field label="Email" htmlFor="verify-email" error={errors.email?.message || error?.fieldErrors?.email}>
                     <input
                         id="verify-email"
                         type="email"
@@ -56,7 +56,7 @@ export default function VerifyEmailPage() {
                         })}
                     />
                 </Field>
-                <Field label="Verification code" htmlFor="verification-code" error={errors.code?.message}>
+                <Field label="Verification code" htmlFor="verification-code" error={errors.code?.message || error?.fieldErrors?.code}>
                     <input
                         id="verification-code"
                         className={styles.code}
@@ -71,7 +71,7 @@ export default function VerifyEmailPage() {
                     />
                 </Field>
                 <Button type="submit" busy={isSubmitting}>
-                    <MailCheck size={18} /> Verify email
+                    <MailCheck strokeWidth={1.85} size={18} /> Verify email
                 </Button>
                 <Button variant="secondary" busy={resend.isPending} onClick={resendCode}>
                     Resend code
