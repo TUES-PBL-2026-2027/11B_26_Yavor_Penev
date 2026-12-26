@@ -200,6 +200,37 @@ class ChatControllerTests {
     }
 
     @Test
+    void invitationChangesReachOnlyRecipientAndInviter() throws Exception {
+        TestUser owner = createUser();
+        TestUser recipient = createUser();
+        TestUser outsider = createUser();
+        UUID teamId = createTeam(owner);
+        StompConnection ownerSocket = connect(owner.accessToken());
+        StompConnection recipientSocket = connect(recipient.accessToken());
+        StompConnection outsiderSocket = connect(outsider.accessToken());
+        subscribeDestination(ownerSocket, owner, "/user/queue/invitations");
+        subscribeDestination(recipientSocket, recipient, "/user/queue/invitations");
+        subscribeDestination(outsiderSocket, outsider, "/user/queue/invitations");
+        MvcResult result = mockMvc.perform(post(TEAMS_URL + "/" + teamId + "/invitations")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(java.util.Map.of("email", recipient.email()))))
+                .andExpect(status().isCreated()).andReturn();
+        UUID invitationId = objectMapper.readValue(result.getResponse().getContentAsString(), TeamInvitationResponse.class).invitationId();
+        assertThat(awaitFrame(recipientSocket)).startsWith("MESSAGE\n").contains("INVITATIONS_CHANGED");
+        assertThat(awaitFrame(ownerSocket)).startsWith("MESSAGE\n").contains("INVITATIONS_CHANGED");
+        assertNoMessage(outsiderSocket);
+        mockMvc.perform(delete(TEAMS_URL + "/" + teamId + "/invitations/" + invitationId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+                .andExpect(status().isNoContent());
+        assertThat(awaitFrame(recipientSocket)).startsWith("MESSAGE\n").contains("INVITATIONS_CHANGED");
+        assertThat(awaitFrame(ownerSocket)).startsWith("MESSAGE\n").contains("INVITATIONS_CHANGED");
+        assertNoMessage(outsiderSocket);
+        sendFrame(outsiderSocket, "SEND\ndestination:/user/queue/invitations\n\n{}\0");
+        expectStompError(outsiderSocket);
+    }
+
+    @Test
     void broadcastsWebSocketMessagesAndRestEditsAndDeletionsInRealTime() throws Exception {
         TestUser owner = createUser();
         TestUser member = createUser();

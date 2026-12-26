@@ -115,7 +115,7 @@ export default function RegisterPage() {
                     />
                 </Field>
                 <Button type="submit" busy={isSubmitting} className={styles.submit}>
-                    Create account <ArrowRight size={17} />
+                    Create account <ArrowRight strokeWidth={1.85} size={17} />
                 </Button>
             </form>
             <div className={styles.footer}>

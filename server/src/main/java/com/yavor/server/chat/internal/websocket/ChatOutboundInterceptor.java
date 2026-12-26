@@ -45,6 +45,10 @@ public class ChatOutboundInterceptor implements ChannelInterceptor {
             return message;
         }
 
+        if (destination != null && destination.equals(ChatDestinations.INVITATION_DESTINATION + "-user" + sessionId)) {
+            return message;
+        }
+
         UUID teamId = ChatDestinations.topicTeamId(destination);
         return teamId != null && teamApi.isMember(teamId, identity.userId()) ? message : null;
     }

@@ -11,9 +11,10 @@ export default function PasswordInput(props) {
             <button
                 type="button"
                 aria-label={visible ? 'Hide password' : 'Show password'}
+                title={visible ? 'Hide password' : 'Show password'}
                 onClick={() => setVisible(value => !value)}
             >
-                <Icon size={18} />
+                <Icon strokeWidth={1.85} size={18} />
             </button>
         </div>
     );

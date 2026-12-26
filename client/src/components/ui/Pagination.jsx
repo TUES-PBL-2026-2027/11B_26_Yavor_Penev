@@ -20,7 +20,7 @@ export default function Pagination({ page, size, totalPages, totalElements, onPa
                     onClick={() => onPageChange(Math.max(0, Math.min(page - 1, totalPages - 1)))}
                     aria-label="Previous page"
                 >
-                    <ChevronLeft size={17} />
+                    <ChevronLeft strokeWidth={1.85} size={17} />
                 </Button>
                 <span>
                     Page {totalPages ? Math.min(page + 1, totalPages) : 0} of {totalPages}
@@ -33,7 +33,7 @@ export default function Pagination({ page, size, totalPages, totalElements, onPa
                     onClick={() => onPageChange(page + 1)}
                     aria-label="Next page"
                 >
-                    <ChevronRight size={17} />
+                    <ChevronRight strokeWidth={1.85} size={17} />
                 </Button>
             </div>
         </div>

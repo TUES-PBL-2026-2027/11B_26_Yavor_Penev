@@ -14,6 +14,17 @@ import java.util.UUID;
 
 public interface TaskRepository extends JpaRepository<Task, UUID>, JpaSpecificationExecutor<Task> {
 
+    @Query("SELECT t.assigneeUserId AS assigneeUserId, t.status AS status, COUNT(t) AS taskCount FROM Task t WHERE t.teamId = :teamId GROUP BY t.assigneeUserId, t.status")
+    List<StatisticsRow> summarizeTeam(@Param("teamId") UUID teamId);
+
+    interface StatisticsRow {
+        UUID getAssigneeUserId();
+        TaskStatus getStatus();
+        long getTaskCount();
+    }
+
+    long countByTeamIdAndDueAtBeforeAndStatusNot(UUID teamId, Instant now, TaskStatus status);
+
     Optional<Task> findByIdAndTeamId(UUID taskId, UUID teamId);
 
     boolean existsByTeamIdAndStatus(UUID teamId, TaskStatus status);

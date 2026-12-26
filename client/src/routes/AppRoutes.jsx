@@ -1,12 +1,15 @@
 import { lazy } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { useAuth } from '../hooks/useAuth.js';
+import ToastProvider from '../context/ToastProvider.jsx';
 import AppLayout from '../layouts/AppLayout.jsx';
 import AuthLayout from '../layouts/AuthLayout.jsx';
 import TeamLayout from '../layouts/TeamLayout.jsx';
+import AdminLayout from '../layouts/AdminLayout.jsx';
 import DashboardPage from '../pages/DashboardPage.jsx';
 import LoginPage from '../pages/auth/LoginPage.jsx';
 import { LoadingState } from '../components/ui/State.jsx';
+import { isAdmin } from '../utils/permissions.js';
 
 const RegisterPage = lazy(() => import('../pages/auth/RegisterPage.jsx'));
 const VerifyEmailPage = lazy(() => import('../pages/auth/VerifyEmailPage.jsx'));
@@ -23,6 +26,8 @@ const PersonalTasksPage = lazy(() => import('../pages/task/TaskListPage.jsx').th
 const TeamTasksPage = lazy(() => import('../pages/task/TaskListPage.jsx').then(module => ({ default: module.TeamTasksPage })));
 const KanbanPage = lazy(() => import('../pages/task/KanbanPage.jsx'));
 const ChatPage = lazy(() => import('../pages/chat/ChatPage.jsx'));
+const AdminOverviewPage = lazy(() => import('../pages/admin/AdminOverviewPage.jsx'));
+const AdminUsersPage = lazy(() => import('../pages/admin/AdminUsersPage.jsx'));
 
 function RequireAuth() {
     const { user, loading } = useAuth();
@@ -42,6 +47,11 @@ function GuestOnly() {
     return user ? <Navigate to={location.state?.returnTo || '/'} replace /> : <Outlet />;
 }
 
+function RequireAdmin() {
+    const { user } = useAuth();
+    return isAdmin(user?.systemRole) ? <Outlet /> : <Navigate to="/" replace />;
+}
+
 function AppRoutes() {
     return (
         <Routes>
@@ -55,7 +65,7 @@ function AppRoutes() {
                 </Route>
             </Route>
             <Route element={<RequireAuth />}>
-                <Route element={<AppLayout />}>
+                <Route element={<ToastProvider><AppLayout /></ToastProvider>}>
                     <Route index element={<DashboardPage />} />
                     <Route path="/teams" element={<TeamsPage />} />
                     <Route path="/teams/:teamId" element={<TeamLayout />}>
@@ -70,6 +80,12 @@ function AppRoutes() {
                     <Route path="/tasks" element={<PersonalTasksPage />} />
                     <Route path="/invitations" element={<InvitationsPage />} />
                     <Route path="/profile" element={<ProfilePage />} />
+                    <Route element={<RequireAdmin />}>
+                        <Route path="/admin" element={<AdminLayout />}>
+                            <Route index element={<AdminOverviewPage />} />
+                            <Route path="users" element={<AdminUsersPage />} />
+                        </Route>
+                    </Route>
                 </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

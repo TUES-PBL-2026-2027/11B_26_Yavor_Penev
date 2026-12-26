@@ -13,7 +13,7 @@ export default function TeamForm({ team, onSubmit, onCancel, busy, error }) {
     return (
         <form
             className={ui.form}
-            onSubmit={handleSubmit(data => onSubmit({ name: data.name.trim(), description: data.description.trim() }))}
+            onSubmit={handleSubmit(data => { if (!busy) onSubmit({ name: data.name.trim(), description: data.description.trim() }); })}
             noValidate
         >
             <Alert error={error} />
@@ -28,7 +28,7 @@ export default function TeamForm({ team, onSubmit, onCancel, busy, error }) {
                     })}
                 />
             </Field>
-            <Field label="Description" htmlFor="team-description">
+            <Field label="Description" htmlFor="team-description" error={error?.fieldErrors?.description}>
                 <textarea
                     id="team-description"
                     placeholder="What is this team working on?"

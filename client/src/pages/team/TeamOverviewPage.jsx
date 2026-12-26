@@ -1,9 +1,11 @@
+import { useToast } from '../../hooks/useToast.js';
 import { useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, ClipboardList, LogOut, Users } from 'lucide-react';
+import { ArrowRight, ClipboardList, LogOut } from 'lucide-react';
 import { teamService } from '../../services/teamService.js';
 import { taskService } from '../../services/taskService.js';
+import TeamStatistics from '../../components/team/TeamStatistics.jsx';
 import { formatDate, fullName } from '../../utils/format.js';
 import { isOwner } from '../../utils/permissions.js';
 import Avatar from '../../components/ui/Avatar.jsx';
@@ -20,10 +22,12 @@ export default function TeamOverviewPage() {
     const { team } = useOutletContext();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
+    const notify = useToast();
     const [confirm, setConfirm] = useState(false);
     const members = useQuery({
         queryKey: ['members', team.teamId],
-        queryFn: ({ signal }) => teamService.members(team.teamId, signal)
+        queryFn: ({ signal }) => teamService.members(team.teamId, signal),
+        refetchInterval: 30000
     });
     const tasks = useQuery({
         queryKey: ['tasks', team.teamId, filters],
@@ -32,6 +36,7 @@ export default function TeamOverviewPage() {
     const leave = useMutation({
         mutationFn: () => teamService.leave(team.teamId),
         onSuccess: () => {
+            notify('You left the team.');
             queryClient.removeQueries({ queryKey: ['team', team.teamId] });
             queryClient.invalidateQueries({ queryKey: ['teams'] });
             queryClient.invalidateQueries({ queryKey: ['tasks'] });
@@ -44,35 +49,18 @@ export default function TeamOverviewPage() {
                 <h2 className={styles.grow}>Team overview</h2>
                 {!isOwner(team.role) && (
                     <Button variant="secondary" onClick={() => setConfirm(true)}>
-                        <LogOut size={16} /> Leave team
+                        <LogOut strokeWidth={1.85} size={16} /> Leave team
                     </Button>
                 )}
             </div>
-            <div className={styles.grid}>
-                <div className={`${ui.card} ${styles.stat}`}>
-                    <div className={styles.statTop}>
-                        Members <Users size={20} />
-                    </div>
-                    <div className={styles.statValue}>{members.data?.length ?? '—'}</div>
-                </div>
-                <div className={`${ui.card} ${styles.stat}`}>
-                    <div className={styles.statTop}>
-                        Total tasks <ClipboardList size={20} />
-                    </div>
-                    <div className={styles.statValue}>{tasks.data?.totalElements ?? '—'}</div>
-                </div>
-                <div className={`${ui.card} ${styles.stat}`}>
-                    <div className={styles.statTop}>Created</div>
-                    <div style={{ fontSize: '1.2rem', fontWeight: 650 }}>{formatDate(team.createdAt)}</div>
-                    <Badge value={team.role} />
-                </div>
-            </div>
+            <p className={styles.muted}>Created {formatDate(team.createdAt)} · <Badge value={team.role} /></p>
+            <TeamStatistics teamId={team.teamId} members={members} />
             <div className={styles.twoColumn}>
                 <section className={ui.card}>
                     <div className={styles.sectionHeader}>
                         <h2>Recent tasks</h2>
                         <Link to="tasks">
-                            View tasks <ArrowRight size={16} />
+                            View tasks <ArrowRight strokeWidth={1.85} size={16} />
                         </Link>
                     </div>
                     {tasks.isPending ? (
@@ -99,7 +87,7 @@ export default function TeamOverviewPage() {
                     <div className={styles.sectionHeader}>
                         <h2>Members</h2>
                         <Link to="members">
-                            View members <ArrowRight size={16} />
+                            View members <ArrowRight strokeWidth={1.85} size={16} />
                         </Link>
                     </div>
                     {members.isPending ? (

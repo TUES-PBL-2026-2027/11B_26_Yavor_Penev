@@ -61,7 +61,7 @@ export default function LoginPage() {
                         })}
                     />
                 </Field>
-                <Field label="Password" htmlFor="login-password" error={errors.password?.message}>
+                <Field label="Password" htmlFor="login-password" error={errors.password?.message || error?.fieldErrors?.password}>
                     <PasswordInput
                         id="login-password"
                         autoComplete="current-password"
@@ -75,7 +75,7 @@ export default function LoginPage() {
                     </Link>
                 </div>
                 <Button className={styles.submit} type="submit" busy={isSubmitting}>
-                    Sign in <ArrowRight size={17} />
+                    Sign in <ArrowRight strokeWidth={1.85} size={17} />
                 </Button>
             </form>
             <div className={styles.footer}>

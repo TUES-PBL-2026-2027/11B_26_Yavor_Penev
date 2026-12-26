@@ -22,7 +22,7 @@ export default function TaskFilters({ state, members = [], teams = [], personal 
         <>
             <div className={styles.toolbar}>
                 <label className={styles.search}>
-                    <Search size={17} />
+                    <Search strokeWidth={1.85} size={17} />
                     <input
                         placeholder="Search tasks"
                         aria-label="Search tasks"
@@ -94,10 +94,10 @@ export default function TaskFilters({ state, members = [], teams = [], personal 
                     onClick={() => setAdvanced(value => !value)}
                     aria-expanded={advanced}
                 >
-                    <Filter size={15} /> Filters
+                    <Filter strokeWidth={1.85} size={15} /> Filters
                 </Button>
                 <Button variant="ghost" small onClick={clear}>
-                    <X size={15} /> Clear
+                    <X strokeWidth={1.85} size={15} /> Clear
                 </Button>
             </div>
             {advanced && (
@@ -151,7 +151,7 @@ export default function TaskFilters({ state, members = [], teams = [], personal 
                         small
                         onClick={() => setFilter('direction', filters.direction === 'DESC' ? 'ASC' : 'DESC')}
                     >
-                        <ArrowDownUp size={15} />
+                        <ArrowDownUp strokeWidth={1.85} size={15} />
                         {filters.direction === 'DESC' ? 'Descending' : 'Ascending'}
                     </Button>
                     <label>

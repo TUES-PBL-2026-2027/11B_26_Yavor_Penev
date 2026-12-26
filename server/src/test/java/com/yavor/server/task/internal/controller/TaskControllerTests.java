@@ -115,6 +115,33 @@ class TaskControllerTests {
     }
 
     @Test
+    void returnsAggregatedStatisticsOnlyToTeamMembers() throws Exception {
+        TestUser owner = createUser();
+        TestUser member = createUser();
+        TestUser outsider = createUser();
+        UUID teamId = createTeam(owner);
+        UUID otherTeamId = createTeam(owner);
+        inviteMember(owner, teamId, member);
+        String url = tasksUrl(teamId) + "/statistics";
+        mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0))
+                .andExpect(jsonPath("$.completed").value(0)).andExpect(jsonPath("$.overdue").value(0));
+        Instant past = Instant.now().minusSeconds(3600);
+        createTask(owner, teamId, "Open task", null, null, past, member.id());
+        createTask(owner, teamId, "Unassigned task", null, null, null, null);
+        TaskResponse done = createTask(owner, teamId, "Completed task", null, null, past, member.id());
+        changeStatus(owner, teamId, done.taskId(), TaskStatus.DONE).andExpect(status().isOk());
+        createTask(owner, otherTeamId, "Other team task", null, null, past, null);
+        mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(3))
+                .andExpect(jsonPath("$.completed").value(1)).andExpect(jsonPath("$.overdue").value(1))
+                .andExpect(jsonPath("$.counts.length()").value(3));
+        mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, bearer(outsider)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get(url)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void initializesDefaultStatusesForNewTeams() throws Exception {
         TestUser owner = createUser();
         UUID teamId = createTeam(owner);

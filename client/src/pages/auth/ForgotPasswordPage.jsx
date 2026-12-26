@@ -34,7 +34,7 @@ export default function ForgotPasswordPage() {
             </div>
             <form className={ui.form} onSubmit={handleSubmit(submit)} noValidate>
                 <Alert error={error} />
-                <Field label="Email" htmlFor="forgot-email" error={errors.email?.message}>
+                <Field label="Email" htmlFor="forgot-email" error={errors.email?.message || error?.fieldErrors?.email}>
                     <input
                         id="forgot-email"
                         type="email"

@@ -20,6 +20,7 @@ export default function TaskForm({ task, members, onSubmit, onCancel, error, bus
         }
     });
     function submit(data) {
+        if (busy) return;
         const body = {};
         if (!task || data.title.trim() !== task.title) body.title = data.title.trim();
         if (!task || data.description.trim() !== (task.description || '')) body.description = data.description.trim();
@@ -46,11 +47,11 @@ export default function TaskForm({ task, members, onSubmit, onCancel, error, bus
                     })}
                 />
             </Field>
-            <Field label="Description" htmlFor="task-description">
+            <Field label="Description" htmlFor="task-description" error={error?.fieldErrors?.description}>
                 <textarea id="task-description" rows={4} placeholder="Task details" {...register('description')} />
             </Field>
             <div className={ui.formRow}>
-                <Field label="Priority" htmlFor="task-priority">
+                <Field label="Priority" htmlFor="task-priority" error={error?.fieldErrors?.priority}>
                     <select id="task-priority" {...register('priority')}>
                         {['LOW', 'MEDIUM', 'HIGH'].map(priority => (
                             <option value={priority} key={priority}>
@@ -59,12 +60,12 @@ export default function TaskForm({ task, members, onSubmit, onCancel, error, bus
                         ))}
                     </select>
                 </Field>
-                <Field label="Deadline" htmlFor="task-due" error={error?.fieldErrors?.dueAt}>
+                <Field label="Deadline" htmlFor="task-due" error={error?.fieldErrors?.dueAt || error?.fieldErrors?.clearDeadline}>
                     <input id="task-due" type="datetime-local" {...register('dueAt')} />
                 </Field>
             </div>
             {!task && (
-                <Field label="Assignee" htmlFor="task-assignee">
+                <Field label="Assignee" htmlFor="task-assignee" error={error?.fieldErrors?.assigneeUserId}>
                     <select id="task-assignee" {...register('assigneeUserId')}>
                         <option value="">Unassigned</option>
                         {members.map(member => (

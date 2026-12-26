@@ -12,6 +12,7 @@ import com.yavor.server.task.api.TaskSummary;
 import com.yavor.server.task.internal.dto.request.TaskFilterRequest;
 import com.yavor.server.task.internal.dto.response.TaskPageResponse;
 import com.yavor.server.task.internal.dto.response.TaskResponse;
+import com.yavor.server.task.internal.dto.response.TeamTaskStatistics;
 import com.yavor.server.task.internal.entity.Task;
 import com.yavor.server.task.internal.repository.TaskRepository;
 import com.yavor.server.task.internal.repository.TaskSpecifications;
@@ -53,6 +54,19 @@ public class TaskQueryService implements TaskApi, TaskMetricsApi {
                 .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
 
         return toResponse(task);
+    }
+
+    @Transactional(readOnly = true)
+    public TeamTaskStatistics getTeamStatistics(UUID teamId, UUID userId) {
+        taskAccessService.requireMember(teamId, userId);
+        var counts = taskRepository.summarizeTeam(teamId).stream()
+                .map(row -> new TeamTaskStatistics.StatusCount(row.getAssigneeUserId(), row.getStatus(), row.getTaskCount()))
+                .toList();
+        long total = counts.stream().mapToLong(TeamTaskStatistics.StatusCount::count).sum();
+        long completed = counts.stream().filter(row -> row.status() == TaskStatus.DONE)
+                .mapToLong(TeamTaskStatistics.StatusCount::count).sum();
+        long overdue = taskRepository.countByTeamIdAndDueAtBeforeAndStatusNot(teamId, Instant.now(), TaskStatus.DONE);
+        return new TeamTaskStatistics(total, completed, overdue, counts);
     }
 
     @Transactional(readOnly = true)

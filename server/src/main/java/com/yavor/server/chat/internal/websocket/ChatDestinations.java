@@ -9,6 +9,9 @@ public final class ChatDestinations {
     public static final String ERROR_SUBSCRIPTION = "/user/queue/chat-errors";
     public static final String ERROR_DESTINATION = "/queue/chat-errors";
 
+    public static final String INVITATION_DESTINATION = "/queue/invitations";
+    public static final String INVITATION_SUBSCRIPTION = "/user" + INVITATION_DESTINATION;
+
     private ChatDestinations() {
     }
 

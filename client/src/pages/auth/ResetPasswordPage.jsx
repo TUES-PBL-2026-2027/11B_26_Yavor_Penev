@@ -42,7 +42,7 @@ export default function ResetPasswordPage() {
                 {resend.isSuccess && (
                     <Alert type="success">If your email is eligible, a new code has been requested.</Alert>
                 )}
-                <Field label="Email" htmlFor="reset-email" error={errors.email?.message}>
+                <Field label="Email" htmlFor="reset-email" error={errors.email?.message || error?.fieldErrors?.email}>
                     <input
                         id="reset-email"
                         type="email"
@@ -53,7 +53,7 @@ export default function ResetPasswordPage() {
                         })}
                     />
                 </Field>
-                <Field label="Reset code" htmlFor="reset-code" error={errors.code?.message}>
+                <Field label="Reset code" htmlFor="reset-code" error={errors.code?.message || error?.fieldErrors?.code}>
                     <input
                         className={styles.code}
                         id="reset-code"
@@ -67,7 +67,7 @@ export default function ResetPasswordPage() {
                         })}
                     />
                 </Field>
-                <Field label="New password" htmlFor="new-password" error={errors.newPassword?.message}>
+                <Field label="New password" htmlFor="new-password" error={errors.newPassword?.message || error?.fieldErrors?.newPassword}>
                     <PasswordInput
                         id="new-password"
                         autoComplete="new-password"

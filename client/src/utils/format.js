@@ -8,7 +8,7 @@ export function label(value) {
 }
 
 export function fullName(user) {
-    return user ? `${user.firstName} ${user.lastName}` : '';
+    return user ? [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email || '' : '';
 }
 
 export function formatDate(value) {
@@ -19,6 +19,10 @@ export function formatDate(value) {
 export function formatTime(value) {
     if (!value) return '—';
     return new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(new Date(value));
+}
+
+export function formatDateTime(value) {
+    return value ? `${formatDate(value)} · ${formatTime(value)}` : '—';
 }
 
 export function dateTimeInput(value) {

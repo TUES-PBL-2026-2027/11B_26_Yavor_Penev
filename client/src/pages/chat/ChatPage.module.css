@@ -1,7 +1,7 @@
 .chat {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
-    background: white;
+    background: var(--color-background);
     border: 1px solid var(--color-border);
     border-radius: 12px;
     height: clamp(400px, calc(100dvh - 365px), 780px);
@@ -36,16 +36,16 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #d97706;
+    background: var(--color-warning);
 }
 .connected .dot {
-    background: #16a34a;
+    background: var(--color-success);
 }
 .connected {
-    color: #166534;
+    color: var(--color-success);
 }
 .offline .dot {
-    background: #dc2626;
+    background: var(--color-danger);
 }
 .scroll {
     overflow-y: auto;
@@ -100,15 +100,15 @@
     overflow-wrap: anywhere;
     min-width: 0;
     border-radius: 2px 11px 11px 11px;
-    background: #f0f3f8;
+    background: var(--color-neutral-soft);
     font-size: 1rem;
 }
 .own .bubble {
-    background: #e6efff;
+    background: var(--color-primary-soft);
     border-radius: 11px 2px 11px 11px;
 }
 .deleted {
-    color: #798394;
+    color: var(--color-text-secondary);
     font-style: italic;
 }
 .actions {
@@ -133,7 +133,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    color: #738095;
+    color: var(--color-text-secondary);
     font-size: 0.75rem;
     text-align: center;
 }
@@ -141,7 +141,7 @@
 .day::after {
     content: '';
     height: 1px;
-    background: #edf0f4;
+    background: var(--color-border);
     flex: 1;
 }
 .compose {
@@ -159,7 +159,7 @@
     flex: 1;
     min-height: 45px;
     max-height: 132px;
-    border: 1px solid #d5dce6;
+    border: 1px solid var(--color-control-border);
     border-radius: 9px;
     padding: 11px 12px;
     resize: vertical;
@@ -167,7 +167,7 @@
     min-width: 0;
 }
 .composeRow textarea::placeholder {
-    color: #94a3b8;
+    color: var(--color-text-secondary);
 }
 .composerHint {
     font-size: 0.73rem;
@@ -194,3 +194,7 @@
         padding-inline: 12px;
     }
 }
+
+.actions button { min-height: 28px; padding-inline: 5px; }
+.offline { color: var(--color-danger); }
+@media (max-width: 420px) { .header { flex-wrap: wrap; } .composeRow { gap: 6px; } }

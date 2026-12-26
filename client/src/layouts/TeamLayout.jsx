@@ -27,7 +27,7 @@ export default function TeamLayout() {
         return (
             <>
                 <Link to="/teams" className={styles.back}>
-                    <ArrowLeft size={16} /> Back to teams
+                    <ArrowLeft strokeWidth={1.85} size={16} /> Back to teams
                 </Link>
                 <ErrorState error={query.error} retry={query.refetch} />
             </>
@@ -36,7 +36,7 @@ export default function TeamLayout() {
     return (
         <>
             <Link to="/teams" className={styles.back}>
-                <ArrowLeft size={16} /> My teams
+                <ArrowLeft strokeWidth={1.85} size={16} /> My teams
             </Link>
             <header className={styles.teamHeader}>
                 <div className={pageStyles.teamIcon}>{team.name.slice(0, 2).toUpperCase()}</div>
@@ -58,7 +58,7 @@ export default function TeamLayout() {
                             end={end}
                             className={({ isActive }) => `${styles.tab} ${isActive ? styles.active : ''}`}
                         >
-                            <Icon size={17} />
+                            <Icon strokeWidth={1.85} size={17} />
                             {name}
                         </NavLink>
                     ))}
