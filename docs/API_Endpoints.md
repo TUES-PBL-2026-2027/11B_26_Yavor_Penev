@@ -4,7 +4,7 @@
 
 This document describes the TMS backend API, organized by module. Each section provides an endpoint overview, access requirements, request parameters, and response examples.
 
-**Quick links:** [Auth & Profile](#auth--profile) · [Team](#team) · [Task](#task) · [Chat](#chat) · [Admin](#admin)
+**Quick links:** [Auth & Profile](#auth--profile) · [Team](#team) · [Task](#task) · [Chat](#chat) · [Notification](#notification) · [Admin](#admin)
 
 ---
 
@@ -12,11 +12,13 @@ This document describes the TMS backend API, organized by module. Each section p
 
 | Setting | Value |
 | --- | --- |
-| Local backend | `http://127.0.0.1:7070` |
+| Local backend | `http://127.0.0.1:7070` (default Compose port) |
 | API base path | `/api/v1` |
 | API format | REST, JSON |
 | Real-time communication | WebSocket with STOMP |
 | API version | `1.0.0` |
+
+The full URLs below use the default local backend address. When accessing the application through Nginx, use the same API paths on the client origin (default `http://localhost:8080`). The host ports are configurable in `.env`.
 
 ### Roles
 
@@ -40,6 +42,22 @@ All team roles can send and read chat messages and edit or delete their own mess
 - Swagger UI supports request execution through **Try it out**. Use **Authorize** with an access token for protected endpoints and obtain the CSRF token before calling login, refresh or logout.
 
 ### Error Responses
+
+The following status codes are used by the application; the exact response depends on the endpoint and failure.
+
+| Status | Typical cause |
+| --- | --- |
+| 400 Bad Request | Invalid input, verification code or request. |
+| 401 Unauthorized | Invalid credentials, token or session. |
+| 403 Forbidden | Insufficient permissions, unverified email or CSRF failure. |
+| 404 Not Found | Requested resource does not exist. |
+| 409 Conflict | Duplicate resource, invalid invitation state or task transition conflict. |
+| 410 Gone | Expired invitation. |
+| 413 Content Too Large | File exceeds the configured limit. |
+| 415 Unsupported Media Type | Unsupported avatar format. |
+| 429 Too Many Requests | Login lock or verification attempt/cooldown limit. |
+| 500 Internal Server Error | Unexpected error or media storage failure. |
+| 503 Service Unavailable | Email delivery failure where reported by the API. |
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -988,6 +1006,7 @@ Manages team and personal tasks, assignment, approval and Kanban status configur
 | --- | --- | --- | --- |
 | POST | `http://127.0.0.1:7070/api/v1/teams/{teamId}/tasks` | Creates a task in TODO. | 201 Created |
 | GET | `http://127.0.0.1:7070/api/v1/teams/{teamId}/tasks` | Lists team tasks with filters, sorting and pagination. | 200 OK |
+| GET | `http://127.0.0.1:7070/api/v1/teams/{teamId}/tasks/statistics` | Returns aggregated team task statistics. | 200 OK |
 | GET | `http://127.0.0.1:7070/api/v1/teams/{teamId}/tasks/{taskId}` | Returns a task in the team. | 200 OK |
 | PATCH | `http://127.0.0.1:7070/api/v1/teams/{teamId}/tasks/{taskId}` | Updates selected task fields and the deadline. | 200 OK |
 | PATCH | `http://127.0.0.1:7070/api/v1/teams/{teamId}/tasks/{taskId}/assignee` | Assigns or reassigns a task to a team member. | 200 OK |
@@ -1005,6 +1024,7 @@ Manages team and personal tasks, assignment, approval and Kanban status configur
 | --- | --- | --- | --- | --- |
 | POST | `http://127.0.0.1:7070/api/v1/teams/{teamId}/tasks` | Yes | OWNER, MANAGER | No |
 | GET | `http://127.0.0.1:7070/api/v1/teams/{teamId}/tasks` | Yes | OWNER, MANAGER, MEMBER | Yes |
+| GET | `http://127.0.0.1:7070/api/v1/teams/{teamId}/tasks/statistics` | Yes | OWNER, MANAGER, MEMBER | No |
 | GET | `http://127.0.0.1:7070/api/v1/teams/{teamId}/tasks/{taskId}` | Yes | OWNER, MANAGER, MEMBER | No |
 | PATCH | `http://127.0.0.1:7070/api/v1/teams/{teamId}/tasks/{taskId}` | Yes | OWNER, MANAGER | No |
 | PATCH | `http://127.0.0.1:7070/api/v1/teams/{teamId}/tasks/{taskId}/assignee` | Yes | OWNER, MANAGER | No |
@@ -1116,6 +1136,40 @@ Empty
   "totalPages": 1
 }
 ```
+
+#### GET `http://127.0.0.1:7070/api/v1/teams/{teamId}/tasks/statistics`
+
+Returns aggregated statistics for the selected team. Requires a valid bearer token and team membership (`OWNER`, `MANAGER`, or `MEMBER`). There is no request body and no pagination.
+
+| Parameter | Location | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `teamId` | Path | UUID | Yes | Team identifier. |
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `total` | integer | All tasks in the team. |
+| `completed` | integer | Tasks with status `DONE`. |
+| `overdue` | integer | Tasks with a deadline before the current time and a status other than `DONE`. |
+| `counts` | array | Counts grouped by assignee and status. |
+| `counts[].assigneeUserId` | UUID or null | Assignee; null means unassigned. |
+| `counts[].status` | string | Task status. |
+| `counts[].count` | integer | Number of tasks in that group. |
+
+Example response (illustrative):
+
+```json
+{
+  "total": 3,
+  "completed": 1,
+  "overdue": 1,
+  "counts": [
+    { "assigneeUserId": null, "status": "TODO", "count": 2 },
+    { "assigneeUserId": "ad58d9a1-f3c0-4af8-a8d2-d570e50fe7f3", "status": "DONE", "count": 1 }
+  ]
+}
+```
+
+Responses: `200 OK`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (unknown team). The frontend combines these counts with enabled Kanban statuses and the team member list. It invalidates the statistics query after local task mutations and polls while the overview is open.
 
 #### GET `http://127.0.0.1:7070/api/v1/teams/{teamId}/tasks/{taskId}`
 
@@ -1621,6 +1675,7 @@ Empty
 | SUBSCRIBE | `/topic/teams/{teamId}/chat` | Current team member | Receives created, updated and deleted message events. |
 | SEND | `/app/teams/{teamId}/chat/messages` | Current team member | Creates a chat message. |
 | SUBSCRIBE | `/user/queue/chat-errors` | Authenticated session | Receives private chat request errors. |
+| SUBSCRIBE | `/user/queue/invitations` | Authenticated session | Receives private invitation refresh signals. |
 
 Supply `Authorization: Bearer <accessToken>` in the STOMP CONNECT frame. The connection uses the permitted origins configured by `CORS_ALLOWED_ORIGINS`. If a session is revoked or expires, or the user leaves the team, message delivery is blocked.
 
@@ -1660,6 +1715,15 @@ Event types are `CREATED`, `UPDATED` and `DELETED`. A deleted message has `conte
   "message": "Invalid chat message"
 }
 ```
+
+#### Private invitation refresh signals
+Connect to the existing `/ws` endpoint with a bearer access token, then subscribe to this exact private user destination. When a team invitation is created, accepted, rejected or canceled, the inviter and recipient receive an `INVITATIONS_CHANGED` signal after the transaction commits. The signal has no invitation details or token:
+
+```json
+{ "type": "INVITATIONS_CHANGED" }
+```
+
+The client invalidates its REST invitation queries, refreshes the pending count and displays a toast for newly observed pending invitations. It refreshes on reconnect and polls received/sent invitation lists every 30 seconds as a fallback. Clients cannot send messages to this queue or subscribe to another user's resolved queue. REST remains the authoritative source of invitation data and authorization.
 
 ---
 

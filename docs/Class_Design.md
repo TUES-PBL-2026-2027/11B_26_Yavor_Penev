@@ -379,6 +379,7 @@ classDiagram
     class TaskQueryService {
         +getTask()
         +getTeamTasks()
+        +getTeamStatistics()
         +getPersonalTasks()
     }
     class TaskApi {
@@ -399,6 +400,19 @@ classDiagram
     }
     class TaskRepository {
         <<interface>>
+        +summarizeTeam()
+        +countByTeamIdAndDueAtBeforeAndStatusNot()
+    }
+    class TeamTaskStatistics {
+        long total
+        long completed
+        long overdue
+        List~StatusCount~ counts
+    }
+    class StatusCount {
+        UUID assigneeUserId
+        TaskStatus status
+        long count
     }
     class TeamTaskStatusRepository {
         <<interface>>
@@ -427,6 +441,8 @@ classDiagram
     TaskService --> ApplicationEventPublisher
     TaskQueryService ..|> TaskApi
     TaskQueryService --> TaskRepository
+    TaskQueryService ..> TeamTaskStatistics : returns
+    TeamTaskStatistics "1" *-- "0..*" StatusCount
     TaskQueryService --> TaskAccessService
     TaskQueryService --> TeamApi
     TaskQueryService --> AuthApi
@@ -440,14 +456,16 @@ classDiagram
 | Class | Responsibility |
 | --- | --- |
 | `TaskService` | Implements task mutations, assignment, deadline changes, status transitions and approval. |
-| `TaskQueryService` | Retrieves, filters, sorts, paginates and maps tasks. Implements the public task queries. |
+| `TaskQueryService` | Retrieves, filters, sorts, paginates and maps tasks; aggregates team statistics. Implements the public task queries. |
 | `TaskSpecifications` | Builds JPA criteria predicates and ordering from `TaskFilterRequest`. |
 | `KanbanService` | Manages enabled statuses and validates Kanban configuration. |
 | `TaskAccessService` | Checks team membership and role requirements through `TeamApi`. |
-| `TaskRepository` | Stores tasks, supports specifications and retrieves deadline-related tasks. |
+| `TaskRepository` | Stores tasks, supports specifications, deadline queries and grouped counts. |
 | `TeamTaskStatusRepository` | Stores the enabled status set of each team. |
 
 Task status changes use the same authorization and transition logic for both status updates and explicit approvals. When the approval column is enabled, a task must move from `IN_REVIEW` to `APPROVED` with OWNER or MANAGER approval before it can move to `DONE`.
+
+The team statistics endpoint delegates to `TaskQueryService.getTeamStatistics()`, which checks membership through `TaskAccessService`. `TaskRepository.summarizeTeam()` groups tasks by assignee and status; a separate count query identifies overdue non-DONE tasks. The `TeamTaskStatistics` response contains totals and grouped counts, which the React `TeamStatistics` component combines with team members and enabled Kanban statuses. No additional persistence entity is required.
 
 #### Task Lifecycle and Entity Classes
 
@@ -592,6 +610,14 @@ classDiagram
     }
     class ChatSocketPrincipal
     class ChatDestinations
+    class InvitationSocketListener {
+        +onInvitationChanged()
+    }
+    class TeamInvitationChangedEvent {
+        UUID recipientId
+        UUID inviterId
+    }
+    class SimpMessagingTemplate
     class AccessTokenIdentity
     class AccessTokenApi {
         <<interface>>
@@ -616,11 +642,16 @@ classDiagram
     ChatOutboundInterceptor ..> ChatDestinations : validates route
     ChatSocketPrincipal --> AccessTokenIdentity : identity
     ChatSocketSessions --> AccessTokenIdentity : stores
+    InvitationSocketListener ..> TeamInvitationChangedEvent : handles
+    InvitationSocketListener --> SimpMessagingTemplate
+    InvitationSocketListener ..> ChatDestinations
 ```
 
 `ChatInboundInterceptor` validates the access token during STOMP CONNECT and checks the requested destination and team membership for subsequent sends and subscriptions. `ChatOutboundInterceptor` revalidates the session and membership before delivering each message. `ChatSocketSessions` associates WebSocket session IDs with authenticated identities and removes them on disconnect.
 
-This allows an existing connection to lose access when its authenticated session expires or the user leaves the team.
+This allows an existing connection to lose chat access when its authenticated session expires or the user leaves the team. Private invitation subscriptions require an active session rather than team membership, because a recipient may not yet be a member. The outbound interceptor validates the resolved invitation queue against the receiving session ID.
+
+`TeamInvitationService` publishes `TeamInvitationChangedEvent` on creation, acceptance, rejection and cancellation. `InvitationSocketListener` handles it after commit using `@TransactionalEventListener` and sends a minimal `INVITATIONS_CHANGED` signal to the recipient and inviter through `/user/queue/invitations`. The frontend refetches REST data through `useInvitationUpdates`; tokens and invitation details are not broadcast. REST remains authoritative if WebSocket delivery fails.
 
 ---
 
@@ -818,7 +849,7 @@ flowchart TD
     Task -->|auth API| Auth
     Task -->|team API and team events| Team
     Chat[Chat] -->|auth and access token APIs| Auth
-    Chat -->|team API| Team
+    Chat -->|team API and events| Team
     Admin[Admin] -->|account management and metrics API| Auth
     Admin -->|metrics API| Team
     Admin -->|metrics API| Task
@@ -851,6 +882,7 @@ Public interfaces expose DTOs or identifiers across module boundaries. `Modulari
 | `UserRegisteredEvent` | `AuthService` | `NotificationEventListener` initializes notification preferences. |
 | `VerificationEmailRequestedEvent` | `AuthService` | Sends the verification email and records the outcome after account commit. |
 | `PasswordResetEmailRequestedEvent` | `AuthService` | Sends the password recovery email after commit and records the outcome. |
+| `TeamInvitationChangedEvent` | `TeamInvitationService` | `InvitationSocketListener` sends a private refresh signal after commit to the recipient and inviter. |
 | `TeamInvitationEmailRequestedEvent` | `TeamInvitationService` | Sends the invitation email after commit and records the outcome. |
 | `TeamCreatedEvent` | `TeamService` | `TaskLifecycleListener` initializes default Kanban statuses. |
 | `TeamMemberRemovedEvent` | `TeamMemberService` | `TaskLifecycleListener` clears tasks assigned to the departed member. |
@@ -968,7 +1000,7 @@ The integration tests also exercise these boundaries with mock notification impl
 | --- | --- | --- |
 | Repository | `UserRepository`, `TeamRepository`, `TaskRepository`, `ChatMessageRepository` | Uses Spring Data `JpaRepository` interfaces to encapsulate retrieval and persistence operations. |
 | Data Transfer Object (DTO) | `RegisterRequest`, `UserSummary`, `TeamResponse`, `TaskSummary`, `ChatMessageResponse` | Transfers structured data across HTTP and module boundaries while keeping persistence entities internal. |
-| Observer (event publisher/listener) | `ApplicationEventPublisher`, `TeamCreatedEvent`, `TeamMemberRemovedEvent`, `TaskLifecycleListener`, `NotificationEventListener` | Publishes Spring application events and invokes registered `@EventListener` methods for team lifecycle changes and email notifications. |
+| Observer (event publisher/listener) | `ApplicationEventPublisher`, `TeamCreatedEvent`, `TeamMemberRemovedEvent`, `TaskLifecycleListener`, `NotificationEventListener`, `InvitationSocketListener` | Publishes Spring application events for team lifecycle changes, email notifications and private invitation refresh signals; the latter uses `@TransactionalEventListener` after commit. |
 | Specification | `TaskSpecifications`, `TaskRepository` | Builds a `Specification<Task>` from the request filters and passes it to the repository through `JpaSpecificationExecutor`. |
 | Chain of Responsibility | `SecurityFilterChain`, `JwtAuthenticationFilter`, `OncePerRequestFilter` | Uses the Spring Security filter chain. `JwtAuthenticationFilter` performs token authentication and delegates to `FilterChain.doFilter`. |
 | Interceptor | `ChatInboundInterceptor`, `ChatOutboundInterceptor`, `ChatWebSocketConfig` | Implements Spring's `ChannelInterceptor` contract to check authentication and authorization before processing or delivering chat messages. |

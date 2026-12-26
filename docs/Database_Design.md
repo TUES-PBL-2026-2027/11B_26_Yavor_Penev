@@ -2,7 +2,7 @@
 
 This document describes the relational database design of the Team Management System, including table relationships, column definitions, integrity constraints and indexes. The implemented schema follows the Flyway migrations V1–V7.
 
-**Quick links:** [Entity relationships](#entity-relationships) · [Auth & Profile](#auth--profile) · [Team](#team) · [Task](#task) · [Chat](#chat) · [Notification](#notification) · [Referential integrity](#referential-integrity) · [Indexes](#indexes)
+**Quick links:** [Entity relationships](#entity-relationships) · [Auth & Profile](#auth--profile) · [Team](#team) · [Task](#task) · [Chat](#chat) · [Notification](#notification) · [Infrastructure](#infrastructure) · [Normalization](#normalization) · [Referential integrity](#referential-integrity) · [Indexes](#indexes)
 
 ---
 
@@ -16,6 +16,8 @@ This document describes the relational database design of the Team Management Sy
 | Schema validation | Hibernate `ddl-auto=validate` |
 | Primary identifiers | UUID |
 | Timestamps | `TIMESTAMPTZ` |
+
+**Notation:** `PK` = primary key, `FK` = foreign key, `NN` = NOT NULL, `UQ` = unique constraint; `NULL` = nullable, `—` = no explicit default.
 
 Nullable columns without an explicit default use `NULL`. Composite keys and business constraints are documented below the relevant column tables.
 
@@ -339,7 +341,44 @@ Stores delivery metadata and the queue for task emails. Verification codes, pass
 | `created_at` | `TIMESTAMPTZ` | NN | `now()` | Notification creation time. |
 | `sent_at` | `TIMESTAMPTZ` | NULL | — | Time of successful delivery. |
 
+| Constraint | Rule |
+| --- | --- |
+| `chk_email_notifications_type` | `EMAIL_VERIFICATION`, `PASSWORD_RESET`, `TEAM_INVITATION`, `TASK_ASSIGNMENT`, `TASK_DEADLINE_CHANGED`, `UPCOMING_DEADLINE`, `OVERDUE_TASK`. |
+| `chk_email_notifications_status` | `PENDING`, `SENT`, `FAILED` or `SKIPPED`. |
+| `chk_email_notifications_attempts` | `attempt_count >= 0`. |
+| `chk_email_notifications_task` | Account/invitation emails have no task; assignment, deadline and reminder emails require a task. |
+| `chk_email_notifications_reminder_deadline` | Upcoming and overdue reminders require a non-null `due_at`. |
+| `chk_email_notifications_sent_at` | `sent_at` is non-null if and only if `status = 'SENT'`. |
+
 The reminder index permits one upcoming and one overdue reminder per user, task and deadline. Task notifications are deleted with their related task; all notification records are deleted with the recipient account.
+
+---
+
+## Infrastructure
+
+### `event_publication`
+
+Created by migration V1 for the Spring Modulith event publication registry. It has no foreign keys and is not a business-domain table.
+
+| Column | Type | Constraints | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `UUID` | PK, NN | — | Publication identifier. |
+| `listener_id` | `TEXT` | NN | — | Target listener identifier. |
+| `event_type` | `TEXT` | NN | — | Event type. |
+| `serialized_event` | `TEXT` | NN | — | Serialized event payload. |
+| `publication_date` | `TIMESTAMPTZ` | NN | — | Publication time. |
+| `completion_date` | `TIMESTAMPTZ` | NULL | — | Completion time. |
+| `status` | `TEXT` | NULL | — | Publication status. |
+| `completion_attempts` | `INTEGER` | NN | — | Number of completion attempts. |
+| `last_resubmission_date` | `TIMESTAMPTZ` | NULL | — | Most recent resubmission time. |
+
+The presence of the registry table does not mean every application event is persisted. See [Class Design](Class_Design.md#application-events) for the actual listener behavior.
+
+---
+
+## Normalization
+
+The business schema separates accounts, profiles, membership, invitations, tasks and chat messages rather than embedding repeating collections in a single row. Columns hold atomic values (1NF); in composite-key tables, membership role and join time describe the full user–team pair (2NF). User details and team details are kept in their own tables rather than copied into tasks or memberships, reducing transitive dependencies (3NF). Invitation email and notification deadline values represent invitation/delivery context, not copies intended to track a current account or task value. `event_publication` is framework infrastructure and is considered separately from this business schema.
 
 ---
 
