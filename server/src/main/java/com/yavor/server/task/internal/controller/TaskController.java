@@ -3,6 +3,7 @@ package com.yavor.server.task.internal.controller;
 import com.yavor.server.task.internal.dto.request.*;
 import com.yavor.server.task.internal.dto.response.TaskPageResponse;
 import com.yavor.server.task.internal.dto.response.TaskResponse;
+import com.yavor.server.task.internal.dto.response.TeamTaskStatistics;
 import com.yavor.server.task.internal.service.TaskQueryService;
 import com.yavor.server.task.internal.service.TaskService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -46,6 +47,12 @@ public class TaskController {
     @GetMapping
     public ResponseEntity<TaskPageResponse> getTeamTasks(@PathVariable UUID teamId, @Parameter(hidden = true) @AuthenticationPrincipal UUID userId, @Valid @ParameterObject @ModelAttribute TaskFilterRequest filters) {
         return ResponseEntity.status(HttpStatus.OK).body(taskQueryService.getTeamTasks(teamId, userId, filters));
+    }
+
+    @Operation(summary = "Returns aggregated team task statistics", description = "Required permission: OWNER, MANAGER, MEMBER.")
+    @GetMapping("/statistics")
+    public TeamTaskStatistics getTeamStatistics(@PathVariable UUID teamId, @Parameter(hidden = true) @AuthenticationPrincipal UUID userId) {
+        return taskQueryService.getTeamStatistics(teamId, userId);
     }
 
     @Operation(summary = "Returns a task in the team", description = "Required permission: OWNER, MANAGER, MEMBER.")
