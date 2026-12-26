@@ -1,3 +1,8 @@
+# Docker Compose
+/.env
+/.env.*
+!/.env.example
+
 # Backend
 /server/.env
 /server/.gradle/
