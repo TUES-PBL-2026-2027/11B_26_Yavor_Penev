@@ -1,4 +1,5 @@
 export const isOwner = role => role === 'OWNER';
+export const isAdmin = role => role === 'ADMIN';
 export const canManageTasks = role => role === 'OWNER' || role === 'MANAGER';
 
 export function canChangeTaskStatus(role, task, userId) {

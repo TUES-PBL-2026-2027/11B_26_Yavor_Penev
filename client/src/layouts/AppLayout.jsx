@@ -1,10 +1,11 @@
 import { Suspense, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardList, Home, Inbox, LogOut, Menu, Settings, Users, X } from 'lucide-react';
+import { ClipboardList, Home, Inbox, LogOut, Menu, Settings, ShieldCheck, Users, X } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth.js';
 import { teamService } from '../services/teamService.js';
 import { fullName } from '../utils/format.js';
+import { isAdmin } from '../utils/permissions.js';
 import Avatar from '../components/ui/Avatar.jsx';
 import Button from '../components/ui/Button.jsx';
 import Alert from '../components/ui/Alert.jsx';
@@ -30,15 +31,17 @@ export default function AppLayout() {
         queryFn: ({ signal }) => teamService.receivedInvitations(signal)
     });
     const pending = invitations.filter(invitation => invitation.status === 'PENDING').length;
-    const title = location.pathname.startsWith('/teams')
-        ? 'Teams'
-        : location.pathname.startsWith('/tasks')
-          ? 'My tasks'
-          : location.pathname.startsWith('/invitations')
-            ? 'Invitations'
-            : location.pathname.startsWith('/profile')
-              ? 'Settings'
-              : 'Dashboard';
+    const title = location.pathname.startsWith('/admin')
+        ? 'Administration'
+        : location.pathname.startsWith('/teams')
+          ? 'Teams'
+          : location.pathname.startsWith('/tasks')
+            ? 'My tasks'
+            : location.pathname.startsWith('/invitations')
+              ? 'Invitations'
+              : location.pathname.startsWith('/profile')
+                ? 'Settings'
+                : 'Dashboard';
 
     async function signOut() {
         setError(null);
@@ -80,6 +83,19 @@ export default function AppLayout() {
                             {to === '/invitations' && pending > 0 && <span className={styles.count}>{pending}</span>}
                         </NavLink>
                     ))}
+                    {isAdmin(user.systemRole) && (
+                        <>
+                            <p className={styles.navLabel}>Administration</p>
+                            <NavLink
+                                to="/admin"
+                                onClick={() => setMenuOpen(false)}
+                                className={({ isActive }) => `${styles.navLink} ${isActive ? styles.active : ''}`}
+                            >
+                                <ShieldCheck size={19} strokeWidth={1.85} />
+                                <span>Admin panel</span>
+                            </NavLink>
+                        </>
+                    )}
                     <p className={styles.navLabel}>Account</p>
                     <NavLink
                         to="/profile"

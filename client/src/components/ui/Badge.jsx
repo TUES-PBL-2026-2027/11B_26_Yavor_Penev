@@ -2,6 +2,12 @@ import { label } from '../../utils/format.js';
 import styles from './ui.module.css';
 
 const colors = {
+    ADMIN: 'blue',
+    ACTIVE: 'green',
+    INACTIVE: 'red',
+    VERIFIED: 'green',
+    UNVERIFIED: 'amber',
+    LOCKED: 'amber',
     OWNER: 'blue',
     MANAGER: 'purple',
     MEMBER: '',

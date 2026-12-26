@@ -48,6 +48,8 @@
 .nav {
     display: grid;
     gap: 5px;
+    min-height: 0;
+    overflow-y: auto;
 }
 .navLabel {
     font-size: 0.75rem;
