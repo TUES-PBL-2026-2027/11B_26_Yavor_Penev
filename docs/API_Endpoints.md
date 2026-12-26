@@ -4,7 +4,7 @@
 
 This document describes the TMS backend API, organized by module. Each section provides an endpoint overview, access requirements, request parameters, and response examples.
 
-**Quick links:** [Auth & Profile](#auth--profile) · [Team](#team) · [Task](#task) · [Chat](#chat)
+**Quick links:** [Auth & Profile](#auth--profile) · [Team](#team) · [Task](#task) · [Chat](#chat) · [Admin](#admin)
 
 ---
 
@@ -23,7 +23,7 @@ This document describes the TMS backend API, organized by module. Each section p
 | Scope | Role | Permissions |
 | --- | --- | --- |
 | System | `USER` | Authenticated application and team features according to membership. |
-| System | `ADMIN` | Defined system role. Administrative endpoints are pending. |
+| System | `ADMIN` | Manages system user roles, account activity and application metrics. Team features follow membership permissions. |
 | Team | `OWNER` | Manages the team, invitations, membership, Kanban configuration and tasks. |
 | Team | `MANAGER` | Manages and approves tasks, views team data, and can leave the team. |
 | Team | `MEMBER` | Views team data, updates assigned task statuses according to the approval rules, and can leave the team. |
@@ -1668,3 +1668,133 @@ Event types are `CREATED`, `UPDATED` and `DELETED`. A deleted message has `conte
 The notification module delivers verification, password recovery, invitation and task emails. Task assignment and deadline change events enqueue emails. The scheduler checks upcoming and overdue deadlines and processes pending deliveries. The task assignment preference controls assignment and reassignment emails. The deadline preference controls deadline changes and reminders.
 
 Its exposed REST operations are the notification preference endpoints in [Auth & Profile](#auth--profile).
+
+---
+
+## Admin
+
+Provides administrative account management and aggregated application and runtime metrics. All endpoints require an authenticated, active administrator with a verified email address.
+
+**Base URL** `/api/v1/admin`
+
+### Endpoints Overview
+
+| Method | Full Endpoint URL | Description | Success Status |
+| --- | --- | --- | --- |
+| GET | `http://127.0.0.1:7070/api/v1/admin/users` | Lists, searches, filters and sorts registered users. | 200 OK |
+| GET | `http://127.0.0.1:7070/api/v1/admin/users/{userId}` | Returns account details and session activity. | 200 OK |
+| PATCH | `http://127.0.0.1:7070/api/v1/admin/users/{userId}/role` | Changes a user's system role. | 200 OK |
+| PATCH | `http://127.0.0.1:7070/api/v1/admin/users/{userId}/activity` | Activates or deactivates an account. | 200 OK |
+| GET | `http://127.0.0.1:7070/api/v1/admin/metrics` | Returns application and JVM runtime metrics. | 200 OK |
+
+### Endpoint Details
+
+| Method | Full Endpoint URL | JWT Required? | Required Role | Paginated? |
+| --- | --- | --- | --- | --- |
+| GET | `http://127.0.0.1:7070/api/v1/admin/users` | Yes | ADMIN | Yes |
+| GET | `http://127.0.0.1:7070/api/v1/admin/users/{userId}` | Yes | ADMIN | No |
+| PATCH | `http://127.0.0.1:7070/api/v1/admin/users/{userId}/role` | Yes | ADMIN | No |
+| PATCH | `http://127.0.0.1:7070/api/v1/admin/users/{userId}/activity` | Yes | ADMIN | No |
+| GET | `http://127.0.0.1:7070/api/v1/admin/metrics` | Yes | ADMIN | No |
+
+### Parameters and Examples
+
+#### GET `http://127.0.0.1:7070/api/v1/admin/users`
+
+| Parameter | Location | Type | Required? | Description |
+| --- | --- | --- | --- | --- |
+| `search` | Query | string | No | Case-insensitive email or name search, up to 200 characters. |
+| `role` | Query | enum | No | `USER` or `ADMIN`. |
+| `active` | Query | boolean | No | Account activity filter. |
+| `emailVerified` | Query | boolean | No | Email verification filter. |
+| `sortBy` | Query | enum | No | `CREATED_AT`, `UPDATED_AT`, `EMAIL`, `SYSTEM_ROLE`. Default `CREATED_AT`. |
+| `direction` | Query | enum | No | `ASC` or `DESC`. Default `DESC`. |
+| `page` | Query | integer | No | Zero-based page number. Default `0`. |
+| `size` | Query | integer | No | Page size from 1 to 100. Default `20`. |
+
+Example request `GET /api/v1/admin/users?role=USER&active=true&sortBy=EMAIL&direction=ASC&page=0&size=20`.
+
+**Example response**
+
+```json
+{
+  "items": [
+    {
+      "userId": "8c452ff0-43a8-4578-8f3c-bbff2c146a45",
+      "email": "member@example.com",
+      "firstName": "Test",
+      "lastName": "User",
+      "systemRole": "USER",
+      "active": true,
+      "emailVerified": true,
+      "lockedUntil": null,
+      "createdAt": "2026-12-24T10:00:00Z",
+      "updatedAt": "2026-12-24T10:05:00Z",
+      "lastSessionActivityAt": "2026-12-26T09:00:00Z",
+      "activeSessions": 1
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1,
+  "totalPages": 1
+}
+```
+
+`lastSessionActivityAt` is the latest login or refresh-session use, and is `null` for a user without a session. `activeSessions` counts valid unexpired refresh sessions.
+
+#### GET `http://127.0.0.1:7070/api/v1/admin/users/{userId}`
+
+| Parameter | Location | Type | Required? | Description |
+| --- | --- | --- | --- | --- |
+| `userId` | Path | UUID | Yes | Target account identifier. |
+
+Returns a single user object with the fields shown in the list response.
+
+#### PATCH `http://127.0.0.1:7070/api/v1/admin/users/{userId}/role`
+
+| Parameter | Location | Type | Required? | Description |
+| --- | --- | --- | --- | --- |
+| `userId` | Path | UUID | Yes | Target account identifier. |
+| `role` | Body | enum | Yes | `USER` or `ADMIN`. |
+
+```json
+{
+  "role": "ADMIN"
+}
+```
+
+Returns the updated user. Promotion to `ADMIN` requires an active verified account. Administrators cannot change their own system role. An actual role change revokes the target user's existing sessions, requiring a new login.
+
+#### PATCH `http://127.0.0.1:7070/api/v1/admin/users/{userId}/activity`
+
+| Parameter | Location | Type | Required? | Description |
+| --- | --- | --- | --- | --- |
+| `userId` | Path | UUID | Yes | Target account identifier. |
+| `active` | Body | boolean | Yes | `true` activates the account and `false` deactivates it. |
+
+```json
+{
+  "active": false
+}
+```
+
+Returns the updated user. Administrators cannot deactivate their own accounts. An actual activity change revokes all target sessions. Reactivation allows a new login while previously revoked sessions remain invalid.
+
+#### GET `http://127.0.0.1:7070/api/v1/admin/metrics`
+
+Returns aggregated account, team, task, chat, notification and JVM metrics.
+
+```json
+{
+  "users": {"totalUsers": 10, "activeUsers": 9, "inactiveUsers": 1, "verifiedUsers": 9, "administrators": 2, "activeSessions": 4},
+  "teams": {"totalTeams": 3, "totalMemberships": 14},
+  "tasks": {"totalTasks": 12, "openTasks": 8, "completedTasks": 4, "overdueTasks": 2},
+  "chat": {"totalMessages": 36, "messagesLast24Hours": 8},
+  "notifications": {"pending": 1, "sent": 24, "failed": 0, "skipped": 2},
+  "system": {"uptimeSeconds": 8640, "heapUsedBytes": 180000000, "heapMaxBytes": 1073741824, "availableProcessors": 4},
+  "generatedAt": "2026-12-26T10:00:00Z"
+}
+```
+
+Account activity counts reflect the enabled account flag. The administrator count includes all accounts assigned the `ADMIN` role. Open and overdue task counts exclude `DONE` tasks, and chat counters exclude deleted messages.

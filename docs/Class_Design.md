@@ -707,6 +707,66 @@ classDiagram
 
 ---
 
+### Admin
+
+```mermaid
+classDiagram
+    direction TB
+    class AdminUserController
+    class AdminMetricsController
+    class AdminMetricsService
+    class AuthAdminApi {
+        <<interface>>
+        +findUsers()
+        +getUser()
+        +updateRole()
+        +updateActivity()
+        +getMetrics()
+    }
+    class AuthAdminService
+    class UserRepository {
+        <<interface>>
+    }
+    class UserProfileRepository {
+        <<interface>>
+    }
+    class RefreshSessionRepository {
+        <<interface>>
+    }
+    class RefreshSessionService
+    class UserSpecifications
+    class TeamMetricsApi {
+        <<interface>>
+    }
+    class TaskMetricsApi {
+        <<interface>>
+    }
+    class ChatMetricsApi {
+        <<interface>>
+    }
+    class NotificationMetricsApi {
+        <<interface>>
+    }
+
+    AdminUserController --> AuthAdminApi
+    AdminMetricsController --> AdminMetricsService
+    AdminMetricsService --> AuthAdminApi
+    AdminMetricsService --> TeamMetricsApi
+    AdminMetricsService --> TaskMetricsApi
+    AdminMetricsService --> ChatMetricsApi
+    AdminMetricsService --> NotificationMetricsApi
+    AuthAdminService ..|> AuthAdminApi
+    AuthAdminService --> UserRepository
+    AuthAdminService --> UserProfileRepository
+    AuthAdminService --> RefreshSessionRepository
+    AuthAdminService --> RefreshSessionService
+    AuthAdminService --> UserSpecifications
+```
+
+`AdminUserController` exposes paginated account searches, user details, role changes and activity changes through `AuthAdminApi`. `AuthAdminService` owns the account changes, rechecks administrator authority after locking both accounts, and revokes existing sessions when a role or activity changes. `UserSpecifications` composes filtering predicates for the user repository. `AdminMetricsService` combines aggregate data through the other modules' public metrics interfaces and obtains JVM uptime and heap information from the Java management API.
+
+---
+
 ### Exception Handling
 
 ```mermaid
@@ -759,6 +819,11 @@ flowchart TD
     Task -->|team API and team events| Team
     Chat[Chat] -->|auth and access token APIs| Auth
     Chat -->|team API| Team
+    Admin[Admin] -->|account management and metrics API| Auth
+    Admin -->|metrics API| Team
+    Admin -->|metrics API| Task
+    Admin -->|metrics API| Chat
+    Admin -->|metrics API| Notification
 ```
 
 ### Public Interfaces
@@ -771,6 +836,11 @@ flowchart TD
 | `TaskApi` | `TaskQueryService` | Public task lookup and deadline queries. |
 | `NotificationApi` | `EmailService` | Email verification, password recovery, team invitations, task assignments, deadline changes and reminders. |
 | `NotificationPreferencesApi` | `NotificationPreferencesService` | Initialization, retrieval and update of email preferences. |
+| `AuthAdminApi` | `AuthAdminService` | Administrative account queries, role and activity updates, and authentication metrics. |
+| `TeamMetricsApi` | `TeamService` | Team and membership counts. |
+| `TaskMetricsApi` | `TaskQueryService` | Total, open, completed and overdue task counts. |
+| `ChatMetricsApi` | `ChatMessageService` | Visible chat message counts and recent activity. |
+| `NotificationMetricsApi` | `EmailNotificationService` | Notification counts by delivery state. |
 
 Public interfaces expose DTOs or identifiers across module boundaries. `ModularityTests` verify the Spring Modulith module dependencies and the named API and event interfaces.
 
