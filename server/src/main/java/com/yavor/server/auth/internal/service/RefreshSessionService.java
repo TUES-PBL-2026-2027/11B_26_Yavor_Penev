@@ -1,8 +1,8 @@
 package com.yavor.server.auth.internal.service;
 
+import com.yavor.server.auth.api.SystemRole;
 import com.yavor.server.auth.internal.dto.response.AuthResponse;
 import com.yavor.server.auth.internal.entity.RefreshSession;
-import com.yavor.server.auth.internal.entity.SystemRole;
 import com.yavor.server.auth.internal.entity.User;
 import com.yavor.server.auth.internal.repository.RefreshSessionRepository;
 import com.yavor.server.auth.internal.repository.UserRepository;

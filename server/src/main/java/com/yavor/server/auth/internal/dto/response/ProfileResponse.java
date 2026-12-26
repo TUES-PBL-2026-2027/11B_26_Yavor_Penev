@@ -1,6 +1,6 @@
 package com.yavor.server.auth.internal.dto.response;
 
-import com.yavor.server.auth.internal.entity.SystemRole;
+import com.yavor.server.auth.api.SystemRole;
 
 import java.time.Instant;
 import java.util.UUID;
