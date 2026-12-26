@@ -1,3 +1,4 @@
+import { useToast } from '../../hooks/useToast.js';
 import { useDeferredValue, useState } from 'react';
 import { useOutletContext } from 'react-router';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -6,10 +7,10 @@ import { CalendarDays, GripVertical, Plus, Search, Settings2, UserRound } from '
 import { useAuth } from '../../hooks/useAuth.js';
 import { taskService } from '../../services/taskService.js';
 import { canChangeTaskStatus, canManageTasks, canMoveTask, isOwner } from '../../utils/permissions.js';
+import { statusColors } from '../../utils/taskVisuals.js';
 import { formatDate, label } from '../../utils/format.js';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
-import Alert from '../../components/ui/Alert.jsx';
 import { LoadingState, ErrorState } from '../../components/ui/State.jsx';
 import CreateTaskDialog from '../../components/task/CreateTaskDialog.jsx';
 import TaskDetailsDialog from '../../components/task/TaskDetailsDialog.jsx';
@@ -21,7 +22,7 @@ import taskStyles from '../../components/task/Task.module.css';
 function TaskCard({ task, draggable, onOpen }) {
     const { ref, handleRef, isDragging } = useDraggable({ id: task.taskId, data: { task }, disabled: !draggable });
     return (
-        <article ref={ref} className={`${taskStyles.taskCard} ${isDragging ? taskStyles.dragging : ''}`}>
+        <article ref={ref} className={`${taskStyles.taskCard} ${isDragging ? taskStyles.dragging : ''} ${task.overdue ? taskStyles.overdueCard : ''}`}>
             <div className={taskStyles.taskCardTop}>
                 <button className={ui.linkButton} onClick={onOpen}>
                     <h3>{task.title}</h3>
@@ -34,7 +35,7 @@ function TaskCard({ task, draggable, onOpen }) {
                         title="Drag task"
                         aria-label={`Move ${task.title}`}
                     >
-                        <GripVertical size={18} />
+                        <GripVertical strokeWidth={1.85} size={18} />
                     </button>
                 )}
             </div>
@@ -45,12 +46,12 @@ function TaskCard({ task, draggable, onOpen }) {
             </div>
             <div className={taskStyles.cardFoot}>
                 <span className={styles.row}>
-                    <UserRound size={15} />
+                    <UserRound strokeWidth={1.85} size={15} />
                     {task.assigneeName || 'Unassigned'}
                 </span>
                 {task.dueAt && (
                     <span className={styles.row}>
-                        <CalendarDays size={15} />
+                        <CalendarDays strokeWidth={1.85} size={15} />
                         {formatDate(task.dueAt)}
                     </span>
                 )}
@@ -76,7 +77,7 @@ function KanbanColumn({ team, status, filters, user, busy, onOpen }) {
             aria-label={`${label(status)} column`}
         >
             <div className={taskStyles.columnHead}>
-                <h3>{label(status)}</h3>
+                <h3><span className={taskStyles.statusDot} style={{ backgroundColor: statusColors[status] }} aria-hidden="true" />{label(status)}</h3>
                 <span className={taskStyles.columnCount}>{result.data?.pages[0]?.totalElements ?? '—'}</span>
             </div>
             <div className={taskStyles.cards}>
@@ -116,12 +117,12 @@ export default function KanbanPage() {
     const { team } = useOutletContext();
     const { user } = useAuth();
     const queryClient = useQueryClient();
+    const notify = useToast();
     const [search, setSearch] = useState('');
     const [priority, setPriority] = useState('');
     const [configuring, setConfiguring] = useState(false);
     const [creating, setCreating] = useState(false);
     const [taskId, setTaskId] = useState(null);
-    const [moveError, setMoveError] = useState(null);
     const deferredSearch = useDeferredValue(search);
     const configuration = useQuery({
         queryKey: ['kanban', team.teamId],
@@ -133,10 +134,11 @@ export default function KanbanPage() {
                 ? taskService.approve(team.teamId, task.taskId)
                 : taskService.status(team.teamId, task.taskId, status),
         onSuccess: data => {
+            notify(data.status === 'APPROVED' ? 'Task approved.' : 'Task status updated.');
             queryClient.setQueryData(['task', team.teamId, data.taskId], data);
             queryClient.invalidateQueries({ queryKey: ['tasks'] });
         },
-        onError: setMoveError
+        onError: error => notify(error.message || 'Unable to move task.', 'error')
     });
     const enabled = configuration.data?.enabledStatuses || [];
     function onDragEnd(event) {
@@ -145,9 +147,8 @@ export default function KanbanPage() {
         const task = source?.data?.task;
         const status = target?.id;
         if (!task || !status || task.status === status || move.isPending) return;
-        setMoveError(null);
         if (!canMoveTask(team.role, task, user.userId, status, enabled)) {
-            setMoveError(new Error('This status transition is not permitted. Check the task approval requirements.'));
+            notify('This status transition is not permitted. Check the task approval requirements.', 'warning');
             return;
         }
         move.mutate({ task, status });
@@ -158,18 +159,18 @@ export default function KanbanPage() {
                 <h2 className={styles.grow}>Kanban board</h2>
                 {isOwner(team.role) && (
                     <Button variant="secondary" disabled={!configuration.data} onClick={() => setConfiguring(true)}>
-                        <Settings2 size={17} /> Configure
+                        <Settings2 strokeWidth={1.85} size={17} /> Configure
                     </Button>
                 )}
                 {canManageTasks(team.role) && (
                     <Button onClick={() => setCreating(true)}>
-                        <Plus size={18} /> New task
+                        <Plus strokeWidth={1.85} size={18} /> New task
                     </Button>
                 )}
             </div>
             <div className={`${ui.card} ${styles.toolbar}`}>
                 <label className={styles.search}>
-                    <Search size={17} />
+                    <Search strokeWidth={1.85} size={17} />
                     <input
                         aria-label="Search Kanban tasks"
                         placeholder="Search tasks"
@@ -192,7 +193,7 @@ export default function KanbanPage() {
                     ))}
                 </select>
             </div>
-            <Alert error={moveError} />
+            {(search || priority) && <Button variant="secondary" onClick={() => { setSearch(''); setPriority(''); }}>Clear filters</Button>}
             {configuration.isPending ? (
                 <LoadingState />
             ) : configuration.isError ? (

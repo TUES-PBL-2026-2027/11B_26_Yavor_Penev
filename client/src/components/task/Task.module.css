@@ -5,7 +5,7 @@
     flex-wrap: wrap;
     padding: 14px 16px;
     border-bottom: 1px solid var(--color-border);
-    background: #f9fbfe;
+    background: var(--color-surface);
 }
 .advancedFilters label {
     display: grid;
@@ -34,11 +34,11 @@
     padding: 3px 1px 18px;
     overflow-x: auto;
     scrollbar-width: thin;
-    scrollbar-color: #b6c3d6 transparent;
+    scrollbar-color: var(--color-control-border) transparent;
 }
 .column {
-    background: #f0f3f9;
-    border: 1px solid #e1e6ef;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
     border-radius: 12px;
     padding: 13px;
     height: clamp(350px, calc(100dvh - 510px), 660px);
@@ -49,8 +49,8 @@
         border-color 0.15s;
 }
 .columnOver {
-    background: #e6efff;
-    border-color: #7aa4f8;
+    background: var(--color-primary-soft);
+    border-color: var(--color-primary-border);
 }
 .columnHead {
     display: flex;
@@ -64,10 +64,10 @@
     font-size: 1rem;
 }
 .columnCount {
-    color: #64748b;
+    color: var(--color-text-secondary);
     font-size: 0.85rem;
-    border: 1px solid #dce3ed;
-    background: #fff;
+    border: 1px solid var(--color-border);
+    background: var(--color-background);
     border-radius: 5px;
     padding: 1px 7px;
 }
@@ -82,17 +82,17 @@
 }
 .taskCard {
     padding: 16px;
-    border: 1px solid #dce2ed;
+    border: 1px solid var(--color-border);
     border-radius: 9px;
-    background: white;
+    background: var(--color-background);
     display: grid;
     gap: 10px;
-    box-shadow: 0 2px 6px #0f172a05;
+    box-shadow: 0 2px 6px var(--color-shadow-soft-color);
     min-width: 0;
     touch-action: auto;
 }
 .taskCard:hover {
-    border-color: #b6c8e8;
+    border-color: var(--color-primary-border);
 }
 .taskCard h3 {
     font-size: 1rem;
@@ -124,7 +124,7 @@
     border: 0;
     background: transparent;
     padding: 3px;
-    color: #8492a8;
+    color: var(--color-text-secondary);
     cursor: grab;
     touch-action: none;
 }
@@ -142,7 +142,7 @@
 }
 .emptyColumn {
     padding: 26px 8px;
-    color: #78889e;
+    color: var(--color-text-secondary);
     text-align: center;
     font-size: 0.83rem;
 }
@@ -187,3 +187,8 @@
         height: max(350px, calc(100dvh - 420px));
     }
 }
+
+.columnHead h3 { display: flex; align-items: center; gap: 8px; }
+.statusDot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.overdueCard { border-inline-start: 3px solid var(--color-danger); }
+.dragHandle:focus-visible, .dragHandle:hover { color: var(--color-primary); }

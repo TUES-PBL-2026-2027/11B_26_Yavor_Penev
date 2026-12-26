@@ -1,3 +1,4 @@
+import { useToast } from '../../hooks/useToast.js';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { taskService } from '../../services/taskService.js';
@@ -10,10 +11,12 @@ import styles from './Task.module.css';
 
 export default function KanbanSettingsDialog({ teamId, configuration, onClose }) {
     const queryClient = useQueryClient();
+    const notify = useToast();
     const [selected, setSelected] = useState(configuration.enabledStatuses);
     const update = useMutation({
         mutationFn: statuses => taskService.configureKanban(teamId, statuses),
         onSuccess: data => {
+            notify('Kanban configuration saved.');
             queryClient.setQueryData(['kanban', teamId], data);
             queryClient.invalidateQueries({ queryKey: ['tasks', teamId] });
             onClose();
@@ -29,7 +32,7 @@ export default function KanbanSettingsDialog({ teamId, configuration, onClose })
         });
     }
     return (
-        <Modal title="Configure Kanban" onClose={onClose}>
+        <Modal title="Configure Kanban" onClose={onClose} busy={update.isPending}>
             <div className={ui.form}>
                 <p>Choose the statuses available to this team. Move tasks out of a column before disabling it.</p>
                 <Alert error={update.error} />

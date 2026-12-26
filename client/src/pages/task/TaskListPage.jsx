@@ -59,7 +59,7 @@ function TaskList({ team, personal }) {
     const newTask =
         !personal && canManageTasks(team.role) ? (
             <Button onClick={() => setCreate(true)}>
-                <Plus size={18} /> New task
+                <Plus strokeWidth={1.85} size={18} /> New task
             </Button>
         ) : null;
     return (
@@ -85,7 +85,7 @@ function TaskList({ team, personal }) {
                                 icon={ClipboardList}
                                 title="No tasks found"
                                 description="Try adjusting your filters or add a new task."
-                                action={newTask}
+                                action={<div className={styles.row}><Button variant="secondary" onClick={state.clear}>Clear filters</Button>{newTask}</div>}
                             />
                         ) : (
                             <div className={ui.tableWrap}>

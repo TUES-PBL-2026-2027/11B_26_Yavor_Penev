@@ -1,3 +1,4 @@
+import { useToast } from '../../hooks/useToast.js';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Trash2 } from 'lucide-react';
@@ -20,6 +21,8 @@ import taskStyles from './Task.module.css';
 export default function TaskDetailsDialog({ teamId, taskId, onClose }) {
     const { user } = useAuth();
     const queryClient = useQueryClient();
+    const notify = useToast();
+    const [success, setSuccess] = useState('');
     const [editing, setEditing] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const task = useQuery({
@@ -36,6 +39,7 @@ export default function TaskDetailsDialog({ teamId, taskId, onClose }) {
         queryFn: ({ signal }) => taskService.kanban(teamId, signal)
     });
     const modify = useMutation({
+        onMutate: () => setSuccess(''),
         mutationFn: ({ action, body }) => {
             if (action === 'update') return taskService.update(teamId, taskId, body);
             if (action === 'assign')
@@ -46,7 +50,10 @@ export default function TaskDetailsDialog({ teamId, taskId, onClose }) {
                     : taskService.status(teamId, taskId, body);
             return taskService.remove(teamId, taskId);
         },
-        onSuccess: async (data, { action }) => {
+        onSuccess: async (data, { action, body }) => {
+            const message = action === 'delete' ? 'Task deleted successfully.' : action === 'assign' ? (body ? 'Task assigned.' : 'Task unassigned.') : action === 'status' ? (body === 'APPROVED' ? 'Task approved.' : 'Task status updated.') : 'Task updated successfully.';
+            if (action === 'delete') notify(message);
+            else { setSuccess(message); notify(message); }
             if (data) queryClient.setQueryData(['task', teamId, taskId], data);
             await queryClient.invalidateQueries({ queryKey: ['tasks'] });
             if (action === 'delete') {
@@ -64,7 +71,7 @@ export default function TaskDetailsDialog({ teamId, taskId, onClose }) {
     const current = task.data;
     const enabled = kanban.data?.enabledStatuses || [];
     return (
-        <Modal title={editing ? 'Edit task' : deleting ? 'Delete task?' : 'Task details'} wide onClose={onClose}>
+        <Modal title={editing ? 'Edit task' : deleting ? 'Delete task?' : 'Task details'} wide onClose={onClose} busy={modify.isPending}>
             {waiting ? (
                 <LoadingState />
             ) : failure ? (
@@ -110,6 +117,7 @@ export default function TaskDetailsDialog({ teamId, taskId, onClose }) {
                         {current.overdue && <Badge value="OVERDUE" />}
                     </div>
                     <Alert error={modify.error} />
+                    {success && <Alert type="success">{success}</Alert>}
                     <p className={styles.detailText}>{current.description || 'No description'}</p>
                     <dl className={styles.meta}>
                         <div>
@@ -132,7 +140,7 @@ export default function TaskDetailsDialog({ teamId, taskId, onClose }) {
                         </div>
                     </dl>
                     {canManageTasks(role) && (
-                        <Field label="Assignee" htmlFor="details-assignee">
+                        <Field label="Assignee" htmlFor="details-assignee" error={modify.error?.fieldErrors?.assigneeUserId}>
                             <select
                                 id="details-assignee"
                                 disabled={modify.isPending}
@@ -152,6 +160,7 @@ export default function TaskDetailsDialog({ teamId, taskId, onClose }) {
                         <Field
                             label="Status"
                             htmlFor="details-status"
+                            error={modify.error?.fieldErrors?.status}
                             hint={
                                 enabled.includes('APPROVED') && current.status !== 'APPROVED'
                                     ? 'Completion requires approval.'
@@ -187,7 +196,7 @@ export default function TaskDetailsDialog({ teamId, taskId, onClose }) {
                                     }}
                                     disabled={modify.isPending}
                                 >
-                                    <Pencil size={17} /> Edit task
+                                    <Pencil strokeWidth={1.85} size={17} /> Edit task
                                 </Button>
                                 {canMoveTask(role, current, user.userId, 'APPROVED', enabled) &&
                                     current.status === 'IN_REVIEW' && (
@@ -206,7 +215,7 @@ export default function TaskDetailsDialog({ teamId, taskId, onClose }) {
                                     }}
                                     disabled={modify.isPending}
                                 >
-                                    <Trash2 size={17} /> Delete
+                                    <Trash2 strokeWidth={1.85} size={17} /> Delete
                                 </Button>
                             </>
                         )}
