@@ -54,4 +54,10 @@ class ModularityTests {
 
         assertThat(modules.getModuleByName("chat")).isPresent();
     }
+
+    @Test
+    void detectsAdminModule() {
+        ApplicationModules modules = ApplicationModules.of(ServerApplication.class);
+        assertThat(modules.getModuleByName("admin")).isPresent();
+    }
 }
