@@ -1,6 +1,6 @@
 # TMS Database Design
 
-This document describes the relational database design of the Team Management System, including table relationships, column definitions, integrity constraints and indexes. The implemented schema follows the Flyway migrations V1–V6.
+This document describes the relational database design of the Team Management System, including table relationships, column definitions, integrity constraints and indexes. The implemented schema follows the Flyway migrations V1–V7.
 
 **Quick links:** [Entity relationships](#entity-relationships) · [Auth & Profile](#auth--profile) · [Team](#team) · [Task](#task) · [Chat](#chat) · [Notification](#notification) · [Referential integrity](#referential-integrity) · [Indexes](#indexes)
 
@@ -25,12 +25,12 @@ Nullable columns without an explicit default use `NULL`. Composite keys and busi
 | --- | --- | --- |
 | Infrastructure | `event_publication` | V1 |
 | Auth & Profile | `users`, `user_profiles`, `auth_tokens`, `refresh_sessions` | V2 |
-| Notification | `notification_preferences` | V3 |
+| Notification | `notification_preferences`, `email_notifications` | V3, V7 |
 | Team | `teams`, `team_members`, `team_invitations` | V4 |
 | Task | `team_task_statuses`, `tasks` | V5 |
 | Chat | `chat_messages` | V6 |
 
-The current application schema contains 12 project-defined tables. Flyway manages its own `flyway_schema_history` metadata table.
+The current application schema contains 13 project-defined tables. Flyway manages its own `flyway_schema_history` metadata table.
 
 ---
 
@@ -44,6 +44,7 @@ erDiagram
     users ||--o{ auth_tokens : receives
     users ||--o{ refresh_sessions : owns
     users ||--o| notification_preferences : has
+    users ||--o{ email_notifications : receives
     users ||--o{ team_members : belongs_through
     teams ||--o{ team_members : contains
     teams ||--o{ team_invitations : has
@@ -53,6 +54,7 @@ erDiagram
     users ||--o{ tasks : creates
     team_members o|--o{ tasks : is_assigned
     team_task_statuses ||--o{ tasks : classifies
+    tasks o|--o{ email_notifications : triggers
     teams ||--o{ chat_messages : contains
     users ||--o{ chat_messages : sends
 ```
@@ -303,7 +305,7 @@ Messages use soft deletion to preserve the sender and timestamp in chat history.
 
 ## Notification
 
-The Notification module stores user email preferences.
+The Notification module stores user email preferences, queued emails and email delivery outcomes.
 
 ### `notification_preferences`
 
@@ -313,10 +315,29 @@ Stores email notification settings independently for every user.
 | --- | --- | --- | --- | --- |
 | `user_id` | `UUID` | PK, FK, NN | — | References `users.id`. |
 | `task_assignment_enabled` | `BOOLEAN` | NN | `TRUE` | Task assignment notification preference. |
-| `deadline_reminder_enabled` | `BOOLEAN` | NN | `TRUE` | Deadline reminder preference. |
+| `deadline_reminder_enabled` | `BOOLEAN` | NN | `TRUE` | Deadline changes, upcoming deadline and overdue reminder preference. |
 | `updated_at` | `TIMESTAMPTZ` | NN | `now()` | Preference update time. |
 
 Migration V3 initializes preferences for existing users. New user registration creates the preference record.
+
+### `email_notifications`
+
+Stores delivery metadata and the queue for task emails. Verification codes, password reset codes and invitation links are handled in memory and are not stored in notification records.
+
+| Column | Type | Constraints | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `UUID` | PK, NN | `gen_random_uuid()` | Notification identifier. |
+| `user_id` | `UUID` | FK, NN | — | Recipient account. |
+| `task_id` | `UUID` | FK, NULL | — | Related task for task notifications. |
+| `notification_type` | `VARCHAR(32)` | NN | — | Verification, reset, invitation, assignment, deadline change, upcoming deadline or overdue task. |
+| `status` | `VARCHAR(16)` | NN | `PENDING` | `PENDING`, `SENT`, `FAILED` or `SKIPPED`. |
+| `due_at` | `TIMESTAMPTZ` | NULL | — | Deadline snapshot for deadline changes and reminders. |
+| `attempt_count` | `INTEGER` | NN | `0` | Number of attempted deliveries. |
+| `next_attempt_at` | `TIMESTAMPTZ` | NN | `now()` | Earliest time for processing a pending notification. |
+| `created_at` | `TIMESTAMPTZ` | NN | `now()` | Notification creation time. |
+| `sent_at` | `TIMESTAMPTZ` | NULL | — | Time of successful delivery. |
+
+The reminder index permits one upcoming and one overdue reminder per user, task and deadline. Task notifications are deleted with their related task; all notification records are deleted with the recipient account.
 
 ---
 
@@ -328,6 +349,8 @@ Migration V3 initializes preferences for existing users. New user registration c
 | `fk_auth_tokens_user` | `auth_tokens.user_id` | `users.id` | CASCADE |
 | `fk_refresh_sessions_user` | `refresh_sessions.user_id` | `users.id` | CASCADE |
 | `fk_notification_preferences_user` | `notification_preferences.user_id` | `users.id` | CASCADE |
+| `fk_email_notifications_user` | `email_notifications.user_id` | `users.id` | CASCADE |
+| `fk_email_notifications_task` | `email_notifications.task_id` | `tasks.id` | CASCADE |
 | `fk_team_members_team` | `team_members.team_id` | `teams.id` | CASCADE |
 | `fk_team_members_user` | `team_members.user_id` | `users.id` | RESTRICT |
 | `fk_team_invitations_team` | `team_invitations.team_id` | `teams.id` | CASCADE |
@@ -354,6 +377,7 @@ flowchart TD
     team --> invitations[Delete team_invitations]
     team --> statuses[Delete team_task_statuses]
     team --> tasks[Delete tasks]
+    tasks --> notifications[Delete task email_notifications]
     team --> messages[Delete chat_messages]
     members --> commit[Check deferred task constraints at commit]
     statuses --> commit
@@ -366,7 +390,7 @@ The team foreign keys cascade to all five dependent tables. The deferred task as
 
 ## Indexes
 
-The following indexes are explicitly defined by migrations V1–V6. All use B-tree except the serialized event hash index. Primary key and unique constraints also create supporting indexes in PostgreSQL.
+The following indexes are explicitly defined by migrations V1–V7. All use B-tree except the serialized event hash index. Primary key and unique constraints also create supporting indexes in PostgreSQL.
 
 | Table | Index | Columns / expression | Type | Purpose |
 | --- | --- | --- | --- | --- |
@@ -384,6 +408,10 @@ The following indexes are explicitly defined by migrations V1–V6. All use B-tr
 | `tasks` | `idx_tasks_assignee_due` | `assignee_user_id, due_at` | B-tree | Personal tasks and deadline queries. |
 | `tasks` | `idx_tasks_due` | `due_at` | B-tree | Upcoming and overdue task queries. |
 | `chat_messages` | `idx_chat_messages_team_created` | `team_id, created_at, id` | B-tree | Chat history and cursor pagination. |
+| `email_notifications` | `idx_email_notifications_pending` | `next_attempt_at, created_at, id WHERE status = 'PENDING'` | Partial B-tree | Pending delivery batches. |
+| `email_notifications` | `idx_email_notifications_user` | `user_id` | B-tree | Recipient notification history. |
+| `email_notifications` | `idx_email_notifications_task` | `task_id` | B-tree | Task notification lookup. |
+| `email_notifications` | `uq_email_notifications_reminder` | `user_id, task_id, notification_type, due_at WHERE notification_type IN ('UPCOMING_DEADLINE', 'OVERDUE_TASK')` | Unique partial B-tree | Prevent duplicate reminders. |
 
 ---
 
@@ -397,6 +425,7 @@ The following indexes are explicitly defined by migrations V1–V6. All use B-tr
 | V4 | [`V4__create_team_tables.sql`](../server/src/main/resources/db/migration/V4__create_team_tables.sql) | Creates team, membership and invitation tables. |
 | V5 | [`V5__create_task_tables.sql`](../server/src/main/resources/db/migration/V5__create_task_tables.sql) | Creates Kanban status and task tables and initializes existing teams. |
 | V6 | [`V6__create_chat_messages.sql`](../server/src/main/resources/db/migration/V6__create_chat_messages.sql) | Creates chat message storage. |
+| V7 | [`V7__create_email_notifications.sql`](../server/src/main/resources/db/migration/V7__create_email_notifications.sql) | Creates the email delivery queue, delivery history and reminder uniqueness constraint. |
 
 The `schema-gen` Spring profile can generate Hibernate DDL for the current entities. From the `server` directory in PowerShell, run:
 

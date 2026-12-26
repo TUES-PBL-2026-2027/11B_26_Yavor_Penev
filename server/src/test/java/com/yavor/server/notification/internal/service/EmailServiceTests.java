@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 
+import java.time.Instant;
 import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -85,5 +86,43 @@ class EmailServiceTests {
 
         assertThat(exception.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
         assertThat(exception.getCause()).isSameAs(mailException);
+    }
+
+    @Test
+    void sendsAssignmentEmailWithEscapedTaskDetails() throws Exception {
+        Instant deadline = Instant.parse("2026-12-27T14:00:00Z");
+        emailService.sendTaskAssignmentEmail("user@example.com", "Team & Co", "Review <code>", deadline, "http://localhost:5173/teams/example/tasks");
+
+        verify(mailSender).send(message);
+        assertThat(message.getSubject()).isEqualTo("TMS - New task assignment");
+        assertThat(message.getContent().toString()).contains("Team &amp; Co", "Review &lt;code&gt;", "27 Dec 2026, 14:00 UTC", "View team tasks")
+                .doesNotContain("{{TASK_TITLE}}", "{{DUE_AT}}", "{{TASKS_LINK}}");
+    }
+
+    @Test
+    void explainsRemovedDeadline() throws Exception {
+        emailService.sendTaskDeadlineChangedEmail("user@example.com", "Team", "Task", null, "http://localhost:5173/teams/example/tasks");
+
+        verify(mailSender).send(message);
+        assertThat(message.getSubject()).isEqualTo("TMS - Task deadline changed");
+        assertThat(message.getContent().toString()).contains("has been removed", "No deadline");
+    }
+
+    @Test
+    void sendsUpcomingDeadlineEmail() throws Exception {
+        emailService.sendUpcomingDeadlineEmail("user@example.com", "Team", "Task", Instant.parse("2026-12-27T14:00:00Z"), "http://localhost:5173/teams/example/tasks");
+
+        verify(mailSender).send(message);
+        assertThat(message.getSubject()).isEqualTo("TMS - Upcoming task deadline");
+        assertThat(message.getContent().toString()).contains("approaching its deadline");
+    }
+
+    @Test
+    void sendsOverdueTaskEmail() throws Exception {
+        emailService.sendOverdueTaskEmail("user@example.com", "Team", "Task", Instant.parse("2026-12-27T14:00:00Z"), "http://localhost:5173/teams/example/tasks");
+
+        verify(mailSender).send(message);
+        assertThat(message.getSubject()).isEqualTo("TMS - Overdue task");
+        assertThat(message.getContent().toString()).contains("overdue and has not been completed");
     }
 }

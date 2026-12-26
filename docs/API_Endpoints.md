@@ -1665,4 +1665,6 @@ Event types are `CREATED`, `UPDATED` and `DELETED`. A deleted message has `conte
 
 ## Notification
 
-The notification module provides internal email delivery and preference services. Its currently exposed REST operations are the notification preference endpoints in [Auth & Profile](#auth--profile).
+The notification module delivers verification, password recovery, invitation and task emails. Task assignment and deadline change events enqueue emails. The scheduler checks upcoming and overdue deadlines and processes pending deliveries. The task assignment preference controls assignment and reassignment emails. The deadline preference controls deadline changes and reminders.
+
+Its exposed REST operations are the notification preference endpoints in [Auth & Profile](#auth--profile).
