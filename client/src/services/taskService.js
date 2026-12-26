@@ -3,6 +3,7 @@ import { apiRequest, queryString } from './apiClient.js';
 const taskPath = (teamId, taskId = '') => `/teams/${teamId}/tasks${taskId ? `/${taskId}` : ''}`;
 
 export const taskService = {
+    statistics: (teamId, signal) => apiRequest(`${taskPath(teamId)}/statistics`, { signal }),
     list: (teamId, filters, signal) => apiRequest(`${taskPath(teamId)}${queryString(filters)}`, { signal }),
     personal: (filters, signal) => apiRequest(`/tasks/me${queryString(filters)}`, { signal }),
     get: (teamId, taskId, signal) => apiRequest(taskPath(teamId, taskId), { signal }),
