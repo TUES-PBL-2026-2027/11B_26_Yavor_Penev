@@ -1,3 +1,4 @@
+import { useToast } from '../../hooks/useToast.js';
 import { useState } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -18,6 +19,7 @@ import styles from '../Page.module.css';
 
 function InviteForm({ onClose, teamId }) {
     const queryClient = useQueryClient();
+    const notify = useToast();
     const {
         register,
         handleSubmit,
@@ -26,14 +28,15 @@ function InviteForm({ onClose, teamId }) {
     const invite = useMutation({
         mutationFn: ({ email }) => teamService.invite(teamId, email),
         onSuccess: () => {
+            notify('Invitation sent.');
             queryClient.invalidateQueries({ queryKey: ['invitations', 'sent', teamId] });
             onClose();
         },
         onError: () => queryClient.invalidateQueries({ queryKey: ['invitations', 'sent', teamId] })
     });
     return (
-        <Modal title="Invite a team member" onClose={onClose}>
-            <form className={ui.form} onSubmit={handleSubmit(invite.mutate)} noValidate>
+        <Modal title="Invite a team member" onClose={onClose} busy={invite.isPending}>
+            <form className={ui.form} onSubmit={handleSubmit(data => { if (!invite.isPending) invite.mutate(data); })} noValidate>
                 <p className={styles.muted}>Invite a registered user by their email address.</p>
                 <Alert error={invite.error} />
                 <Field
@@ -67,17 +70,20 @@ function InviteForm({ onClose, teamId }) {
 export default function TeamInvitationsPage() {
     const { team } = useOutletContext();
     const queryClient = useQueryClient();
+    const notify = useToast();
     const [params, setParams] = useSearchParams();
     const [cancelId, setCancelId] = useState(null);
     const owner = isOwner(team.role);
     const invitations = useQuery({
         queryKey: ['invitations', 'sent', team.teamId],
         enabled: owner,
-        queryFn: ({ signal }) => teamService.sentInvitations(team.teamId, signal)
+        queryFn: ({ signal }) => teamService.sentInvitations(team.teamId, signal),
+        refetchInterval: 30000
     });
     const cancel = useMutation({
         mutationFn: id => teamService.cancelInvitation(team.teamId, id),
         onSuccess: () => {
+            notify('Invitation canceled.');
             queryClient.invalidateQueries({ queryKey: ['invitations', 'sent', team.teamId] });
             setCancelId(null);
         }
@@ -94,7 +100,7 @@ export default function TeamInvitationsPage() {
             <div className={styles.row}>
                 <h2 className={styles.grow}>Sent invitations</h2>
                 <Button onClick={() => setParams({ new: '1' })}>
-                    <Plus size={18} /> Invite member
+                    <Plus strokeWidth={1.85} size={18} /> Invite member
                 </Button>
             </div>
             <section className={ui.card}>
@@ -107,6 +113,7 @@ export default function TeamInvitationsPage() {
                         icon={Mail}
                         title="No invitations sent"
                         description="Invite registered users to join this team."
+                        action={<Button onClick={() => setParams({ new: '1' })}>Invite member</Button>}
                     />
                 ) : (
                     <div className={ui.tableWrap}>

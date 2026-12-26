@@ -1,3 +1,4 @@
+import { useToast } from '../../hooks/useToast.js';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Inbox } from 'lucide-react';
@@ -13,6 +14,7 @@ import styles from '../Page.module.css';
 
 export default function InvitationsPage() {
     const queryClient = useQueryClient();
+    const notify = useToast();
     const navigate = useNavigate();
     const [params, setParams] = useSearchParams();
     const token = params.get('token');
@@ -30,6 +32,7 @@ export default function InvitationsPage() {
     const response = useMutation({
         mutationFn: ({ id, accept }) => (accept ? teamService.acceptInvitation(id) : teamService.rejectInvitation(id)),
         onSuccess: (invitation, variables) => {
+            notify(variables.accept ? 'Invitation accepted.' : 'Invitation rejected.');
             queryClient.invalidateQueries({ queryKey: ['invitations'] });
             queryClient.invalidateQueries({ queryKey: ['teams'] });
             setParams({});
