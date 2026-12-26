@@ -71,7 +71,8 @@ public class ChatInboundInterceptor implements ChannelInterceptor {
         String destination = accessor.getDestination();
 
         if (command == StompCommand.SUBSCRIBE) {
-            if (!ChatDestinations.ERROR_SUBSCRIPTION.equals(destination)) {
+            if (!ChatDestinations.ERROR_SUBSCRIPTION.equals(destination)
+                    && !ChatDestinations.INVITATION_SUBSCRIPTION.equals(destination)) {
                 requireTeamMember(ChatDestinations.topicTeamId(destination), identity.userId());
             }
         } else if (command == StompCommand.SEND) {

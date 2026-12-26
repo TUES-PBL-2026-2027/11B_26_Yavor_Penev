@@ -5,6 +5,7 @@ import com.yavor.server.auth.api.UserSummary;
 import com.yavor.server.exception.custom.*;
 import com.yavor.server.team.api.TeamRole;
 import com.yavor.server.team.event.TeamInvitationEmailRequestedEvent;
+import com.yavor.server.team.event.TeamInvitationChangedEvent;
 import com.yavor.server.team.internal.dto.request.CreateTeamInvitationRequest;
 import com.yavor.server.team.internal.dto.request.ResolveInvitationRequest;
 import com.yavor.server.team.internal.dto.response.TeamInvitationResponse;
@@ -112,6 +113,7 @@ public class TeamInvitationService {
                 .build()
                 .toUriString();
 
+        eventPublisher.publishEvent(new TeamInvitationChangedEvent(recipient.userId(), userId));
         sendInvitationAfterCommit(new TeamInvitationEmailRequestedEvent(recipient.userId(), email, team.getName(), fullName(inviter), invitationLink, expirationDays));
 
         return toResponse(savedInvitation, inviter, now);
@@ -152,6 +154,7 @@ public class TeamInvitationService {
         teamMemberService.addMember(invitation.getTeam(), userId, TeamRole.MEMBER);
         invitation.setStatus(InvitationStatus.ACCEPTED);
         invitation.setRespondedAt(now);
+        eventPublisher.publishEvent(new TeamInvitationChangedEvent(userId, invitation.getInvitedByUserId()));
 
         return toResponse(invitation, getUser(invitation.getInvitedByUserId()), now);
     }
@@ -164,6 +167,7 @@ public class TeamInvitationService {
 
         invitation.setStatus(InvitationStatus.REJECTED);
         invitation.setRespondedAt(now);
+        eventPublisher.publishEvent(new TeamInvitationChangedEvent(userId, invitation.getInvitedByUserId()));
 
         return toResponse(invitation, getUser(invitation.getInvitedByUserId()), now);
     }
@@ -178,6 +182,8 @@ public class TeamInvitationService {
 
         invitation.setStatus(InvitationStatus.CANCELED);
         invitation.setRespondedAt(now);
+        authApi.findUserByEmail(invitation.getInvitedEmail()).ifPresent(recipient ->
+                eventPublisher.publishEvent(new TeamInvitationChangedEvent(recipient.userId(), userId)));
     }
 
     private TeamInvitation getInvitationForResponse(UUID invitationId, UUID userId) {
