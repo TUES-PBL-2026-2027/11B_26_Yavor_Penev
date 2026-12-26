@@ -9,7 +9,7 @@ export default function AdminUserFilters({ state }) {
         <>
             <div className={pageStyles.toolbar}>
                 <label className={pageStyles.search}>
-                    <Search size={17} />
+                    <Search strokeWidth={1.85} size={17} />
                     <input
                         placeholder="Search name or email"
                         aria-label="Search users"
@@ -48,7 +48,7 @@ export default function AdminUserFilters({ state }) {
                     <option value="true">Verified</option>
                     <option value="false">Unverified</option>
                 </select>
-                <Button variant="ghost" small onClick={clear}><X size={15} /> Clear</Button>
+                <Button variant="ghost" small onClick={clear}><X strokeWidth={1.85} size={15} /> Clear</Button>
             </div>
             <div className={styles.sortToolbar}>
                 <label>

@@ -32,7 +32,7 @@ export default function AdminUsersPage() {
             <div className={styles.sectionHeading}>
                 <h2>Users</h2>
                 <Button variant="secondary" busy={users.isFetching} onClick={() => users.refetch()}>
-                    {!users.isFetching && <RefreshCw size={17} />} Refresh
+                    {!users.isFetching && <RefreshCw strokeWidth={1.85} size={17} />} Refresh
                 </Button>
             </div>
             <section className={ui.card}>
@@ -44,7 +44,7 @@ export default function AdminUsersPage() {
                 ) : (
                     <>
                         {users.data.items.length === 0 ? (
-                            <EmptyState icon={Users} title="No users found" description="Try adjusting your filters." />
+                            <EmptyState icon={Users} title="No users found" description="Try adjusting your filters." action={<Button variant="secondary" onClick={state.clear}>Clear filters</Button>} />
                         ) : (
                             <div className={ui.tableWrap}>
                                 <table className={`${ui.table} ${styles.usersTable}`}>

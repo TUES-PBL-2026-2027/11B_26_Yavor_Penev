@@ -22,7 +22,7 @@ export default function AdminLayout() {
                         end={end}
                         className={({ isActive }) => `${styles.tab} ${isActive ? styles.active : ''}`}
                     >
-                        <Icon size={18} />
+                        <Icon strokeWidth={1.85} size={18} />
                         {label}
                     </NavLink>
                 ))}

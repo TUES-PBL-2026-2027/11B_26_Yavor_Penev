@@ -35,7 +35,7 @@ function MetricCard({ title, icon: Icon, value, valueLabel, details, children })
         <section className={`${ui.card} ${styles.metricCard}`}>
             <div className={styles.metricHeader}>
                 <h3>{title}</h3>
-                <span className={pageStyles.statIcon}><Icon size={21} /></span>
+                <span className={pageStyles.statIcon}><Icon strokeWidth={1.85} size={21} /></span>
             </div>
             <div className={styles.metricPrimary}>
                 <strong>{value}</strong>
@@ -71,7 +71,7 @@ export default function AdminOverviewPage() {
                     {data && !metrics.isError && <p className={pageStyles.muted}>Updated {formatDateTime(data.generatedAt)}</p>}
                 </div>
                 <Button variant="secondary" busy={metrics.isFetching} onClick={() => metrics.refetch()}>
-                    {!metrics.isFetching && <RefreshCw size={17} />} Refresh
+                    {!metrics.isFetching && <RefreshCw strokeWidth={1.85} size={17} />} Refresh
                 </Button>
             </div>
             {metrics.isPending ? (

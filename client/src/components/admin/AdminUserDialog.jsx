@@ -1,3 +1,4 @@
+import { useToast } from '../../hooks/useToast.js';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminService } from '../../services/adminService.js';
@@ -17,6 +18,7 @@ import styles from '../../pages/admin/AdminPage.module.css';
 export default function AdminUserDialog({ userId, onClose }) {
     const { user: administrator } = useAuth();
     const queryClient = useQueryClient();
+    const notify = useToast();
     const [confirmation, setConfirmation] = useState(null);
     const [success, setSuccess] = useState('');
     const queryKey = ['admin', 'user', userId];
@@ -31,6 +33,7 @@ export default function AdminUserDialog({ userId, onClose }) {
             ? adminService.updateRole(userId, action.value)
             : adminService.updateActivity(userId, action.value),
         onSuccess: async (updated, action) => {
+            notify(action.kind === 'role' ? 'System role updated.' : 'Account activity updated.');
             queryClient.setQueryData(queryKey, updated);
             setConfirmation(null);
             setSuccess(action.kind === 'role' ? 'System role updated.' : 'Account activity updated.');
@@ -68,7 +71,7 @@ export default function AdminUserDialog({ userId, onClose }) {
     const activityLabel = user.active ? 'Deactivate account' : 'Activate account';
 
     return (
-        <Modal title="User account" onClose={close} wide>
+        <Modal title="User account" onClose={close} wide busy={change.isPending}>
             <div className={pageStyles.stack}>
                 <div className={styles.accountHeader}>
                     <Avatar name={fullName(user)} large />
