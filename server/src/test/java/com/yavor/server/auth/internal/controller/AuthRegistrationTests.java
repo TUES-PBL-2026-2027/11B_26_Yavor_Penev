@@ -2,7 +2,7 @@ package com.yavor.server.auth.internal.controller;
 
 import com.yavor.server.auth.internal.entity.AuthToken;
 import com.yavor.server.auth.internal.entity.AuthTokenPurpose;
-import com.yavor.server.auth.internal.entity.SystemRole;
+import com.yavor.server.auth.api.SystemRole;
 import com.yavor.server.auth.internal.entity.User;
 import com.yavor.server.auth.internal.entity.UserProfile;
 import com.yavor.server.auth.internal.repository.AuthTokenRepository;

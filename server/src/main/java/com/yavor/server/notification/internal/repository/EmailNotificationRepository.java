@@ -17,6 +17,8 @@ import java.util.UUID;
 
 public interface EmailNotificationRepository extends JpaRepository<EmailNotification, UUID> {
 
+    long countByStatus(NotificationStatus status);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT n FROM EmailNotification n WHERE n.id = :id")
     Optional<EmailNotification> findByIdForUpdate(@Param("id") UUID id);

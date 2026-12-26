@@ -1,5 +1,6 @@
 package com.yavor.server.auth.internal.entity;
 
+import com.yavor.server.auth.api.SystemRole;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;

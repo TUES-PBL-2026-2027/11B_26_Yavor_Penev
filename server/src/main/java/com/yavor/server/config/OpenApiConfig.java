@@ -1,5 +1,6 @@
 package com.yavor.server.config;
 
+import com.yavor.server.admin.internal.dto.request.AdminUserFilterRequest;
 import com.yavor.server.chat.internal.dto.response.ChatErrorResponse;
 import com.yavor.server.chat.internal.dto.response.ChatMessageEvent;
 import com.yavor.server.exception.dto.GeneralErrorResponse;
@@ -36,6 +37,7 @@ public class OpenApiConfig {
                 .addTagsItem(new Tag().name("Team"))
                 .addTagsItem(new Tag().name("Task"))
                 .addTagsItem(new Tag().name("Chat"))
+                .addTagsItem(new Tag().name("Admin"))
                 .components(new Components()
                         .addSecuritySchemes("bearerAuth", new SecurityScheme()
                                 .type(SecurityScheme.Type.HTTP)
@@ -50,11 +52,12 @@ public class OpenApiConfig {
             ModelConverters converters = ModelConverters.getInstance();
 
             for (Class<?> model : List.of(GeneralErrorResponse.class, ValidationErrorResponse.class,
-                    TaskFilterRequest.class, ChatMessageEvent.class, ChatErrorResponse.class)) {
+                    TaskFilterRequest.class, AdminUserFilterRequest.class, ChatMessageEvent.class, ChatErrorResponse.class)) {
                 converters.readAll(model).forEach((name, schema) -> components.getSchemas().putIfAbsent(name, schema));
             }
 
             components.getSchemas().get("TaskFilterRequest").setDescription("Query parameters for team and personal task lists.");
+            components.getSchemas().get("AdminUserFilterRequest").setDescription("Query parameters for administrative user lists.");
             components.getSchemas().get("ChatMessageEvent").setDescription("STOMP event delivered to team chat subscribers.");
             components.getSchemas().get("ChatErrorResponse").setDescription("Private STOMP chat error response.");
 

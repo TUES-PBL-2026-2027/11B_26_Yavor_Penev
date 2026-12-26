@@ -90,6 +90,8 @@ Stores account credentials, system role, verification status and account lock in
 | `chk_users_system_role` | `system_role` is `USER` or `ADMIN`. |
 | `chk_users_failed_login_attempts` | `failed_login_attempts >= 0`. |
 
+Administrative account operations update the existing `system_role` and `is_active` fields. A changed role or activity flag revokes the account's existing refresh sessions in the same transaction. The administrator and target account rows are locked in a consistent order before the update.
+
 ### `user_profiles`
 
 Stores the user's name and custom avatar file reference.

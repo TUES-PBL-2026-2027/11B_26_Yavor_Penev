@@ -1,6 +1,8 @@
 package com.yavor.server.notification.internal.service;
 
 import com.yavor.server.exception.custom.EmailDeliveryException;
+import com.yavor.server.notification.api.NotificationMetrics;
+import com.yavor.server.notification.api.NotificationMetricsApi;
 import com.yavor.server.notification.api.NotificationPreferencesApi;
 import com.yavor.server.notification.api.NotificationPreferencesView;
 import com.yavor.server.notification.internal.entity.EmailNotification;
@@ -17,7 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
-public class EmailNotificationService {
+public class EmailNotificationService implements NotificationMetricsApi {
 
     private final EmailNotificationRepository emailNotificationRepository;
     private final NotificationPreferencesApi notificationPreferencesApi;
@@ -62,6 +64,13 @@ public class EmailNotificationService {
     @Transactional(readOnly = true)
     public List<UUID> findReadyIds(Instant now, int batchSize) {
         return emailNotificationRepository.findReadyIds(NotificationStatus.PENDING, now, PageRequest.of(0, batchSize));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public NotificationMetrics getMetrics() {
+        return new NotificationMetrics(emailNotificationRepository.countByStatus(NotificationStatus.PENDING), emailNotificationRepository.countByStatus(NotificationStatus.SENT),
+                emailNotificationRepository.countByStatus(NotificationStatus.FAILED), emailNotificationRepository.countByStatus(NotificationStatus.SKIPPED));
     }
 
     boolean isEnabled(UUID userId, NotificationType type) {

@@ -2,6 +2,8 @@ package com.yavor.server.chat.internal.service;
 
 import com.yavor.server.auth.api.AuthApi;
 import com.yavor.server.auth.api.UserSummary;
+import com.yavor.server.chat.api.ChatMetrics;
+import com.yavor.server.chat.api.ChatMetricsApi;
 import com.yavor.server.chat.internal.dto.request.ChatMessageRequest;
 import com.yavor.server.chat.internal.dto.response.ChatHistoryResponse;
 import com.yavor.server.chat.internal.dto.response.ChatMessageEventType;
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -26,7 +29,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
-public class ChatMessageService {
+public class ChatMessageService implements ChatMetricsApi {
 
     private final ChatMessageRepository chatMessageRepository;
     private final TeamApi teamApi;
@@ -59,6 +62,13 @@ public class ChatMessageService {
         UUID nextBefore = hasMore ? page.getFirst().getId() : null;
 
         return new ChatHistoryResponse(toResponses(page), hasMore, nextBefore);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ChatMetrics getMetrics(Instant now) {
+        return new ChatMetrics(chatMessageRepository.countByDeletedAtIsNull(),
+                chatMessageRepository.countByCreatedAtGreaterThanEqualAndDeletedAtIsNull(now.minus(24, ChronoUnit.HOURS)));
     }
 
     @Transactional

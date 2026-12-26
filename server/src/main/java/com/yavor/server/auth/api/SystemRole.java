@@ -1,4 +1,4 @@
-package com.yavor.server.auth.internal.entity;
+package com.yavor.server.auth.api;
 
 public enum SystemRole {
     USER,

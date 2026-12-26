@@ -14,6 +14,8 @@ import java.util.UUID;
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, UUID> {
 
     Optional<ChatMessage> findByIdAndTeamId(UUID messageId, UUID teamId);
+    long countByDeletedAtIsNull();
+    long countByCreatedAtGreaterThanEqualAndDeletedAtIsNull(Instant createdAt);
 
     @Query("SELECT m FROM ChatMessage m WHERE m.teamId = :teamId ORDER BY m.createdAt DESC, m.id DESC")
     List<ChatMessage> findLatestMessages(@Param("teamId") UUID teamId, Pageable pageable);
