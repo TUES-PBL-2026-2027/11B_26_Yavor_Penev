@@ -29,62 +29,83 @@ export default function DashboardPage() {
         queryFn: ({ signal }) => taskService.personal({ status: 'DONE', size: 1 }, signal)
     });
     const stats = [
-        { name: 'My teams', value: teams.data?.length, icon: Users, to: '/teams' },
+        { name: 'My teams', query: teams, value: teams.data?.length, icon: Users, to: '/teams' },
         {
             name: 'Assigned tasks',
+            query: tasks,
             value: tasks.data?.totalElements,
             icon: ClipboardList,
             to: '/tasks'
         },
         {
             name: 'Overdue tasks',
+            query: overdue,
             value: overdue.data?.totalElements,
             icon: CalendarClock,
             to: '/tasks?overdue=true',
-            urgent: overdue.data?.totalElements > 0
+            urgent: overdue.data?.totalElements > 0,
+            tone: overdue.data?.totalElements > 0 ? styles.dangerIcon : styles.neutralIcon
         },
         {
             name: 'Completed tasks',
+            query: completed,
             value: completed.data?.totalElements,
             icon: CheckCircle2,
-            to: '/tasks?status=DONE'
+            to: '/tasks?status=DONE',
+            tone: styles.successIcon
         }
     ];
+    const failedStats = [teams, tasks, overdue, completed].filter(query => query.isError);
+    const assigned = tasks.data?.totalElements;
+    const finished = completed.data?.totalElements;
+    const showProgress = !tasks.isError && !completed.isError && assigned !== undefined && finished !== undefined;
+    const progress = showProgress && assigned > 0 ? Math.min(finished / assigned, 1) : 0;
     return (
         <>
             <PageHeader
                 title={`Welcome, ${user.firstName}`}
                 action={
                     <Link className={ui.button} to="/teams?new=1">
-                        <Plus size={18} /> New team
+                        <Plus strokeWidth={1.85} size={18} /> New team
                     </Link>
                 }
             />
             <div className={styles.stack}>
                 <div className={styles.stats}>
-                    {stats.map(({ name, value, icon: Icon, to, urgent }) => (
+                    {stats.map(({ name, value, icon: Icon, to, urgent, tone, query }) => (
                         <Link key={name} to={to} className={`${ui.card} ${styles.stat} ${styles.statLink}`}>
                             <div className={styles.statTop}>
                                 {name}
-                                <span className={styles.statIcon}>
-                                    <Icon size={20} />
+                                <span className={`${styles.statIcon} ${tone || ''}`}>
+                                    <Icon strokeWidth={1.85} size={24} aria-hidden="true" />
                                 </span>
                             </div>
                             <div className={styles.statBottom}>
                                 <span className={`${styles.statValue} ${urgent ? styles.overdueValue : ''}`}>
-                                    {value ?? '—'}
+                                    {query.isError ? <small className={styles.statStatus}>Unavailable</small> : query.isPending ? <small className={styles.statStatus}>Loading…</small> : value ?? '—'}
                                 </span>
-                                <ArrowRight size={20} aria-hidden="true" />
+                                <ArrowRight strokeWidth={1.85} size={20} aria-hidden="true" />
                             </div>
                         </Link>
                     ))}
                 </div>
+                {failedStats.length > 0 && <ErrorState error={failedStats[0].error} retry={() => failedStats.forEach(query => { void query.refetch(); })} />}
+                {showProgress && (
+                    <section className={`${ui.card} ${styles.completion}`}>
+                        <div className={styles.completionHeader}>
+                            <h2>Task completion</h2>
+                            <strong>{Math.round(progress * 100)}%</strong>
+                        </div>
+                        <progress className={styles.completionProgress} value={progress} max={1} aria-label="Assigned tasks completed" />
+                        <p className={styles.muted}>{finished} of {assigned} assigned tasks completed</p>
+                    </section>
+                )}
                 <div className={styles.twoColumn}>
                     <section className={ui.card}>
                         <div className={styles.sectionHeader}>
                             <h2>Recent tasks</h2>
                             <Link to="/tasks">
-                                View all <ArrowRight size={15} />
+                                View all <ArrowRight strokeWidth={1.85} size={15} />
                             </Link>
                         </div>
                         {tasks.isPending ? (
@@ -106,7 +127,7 @@ export default function DashboardPage() {
                                         className={styles.listRow}
                                     >
                                         <span className={styles.statIcon}>
-                                            <ClipboardList size={18} />
+                                            <ClipboardList strokeWidth={1.85} size={18} />
                                         </span>
                                         <div className={styles.grow}>
                                             <strong>{task.title}</strong>
@@ -125,7 +146,7 @@ export default function DashboardPage() {
                         <div className={styles.sectionHeader}>
                             <h2>My teams</h2>
                             <Link to="/teams">
-                                View all <ArrowRight size={15} />
+                                View all <ArrowRight strokeWidth={1.85} size={15} />
                             </Link>
                         </div>
                         {teams.isPending ? (
