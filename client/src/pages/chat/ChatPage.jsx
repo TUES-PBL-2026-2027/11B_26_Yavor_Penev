@@ -90,7 +90,7 @@ function ChatWorkspace({ team }) {
                         <p>{team.name}</p>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-                        <span className={`${styles.connection} ${styles[connection] || ''}`}>
+                        <span role="status" className={`${styles.connection} ${styles[connection] || ''}`}>
                             <span className={styles.dot} />
                             {connection === 'connected'
                                 ? 'Connected'
@@ -158,10 +158,10 @@ function ChatWorkspace({ team }) {
                                                 {own && !message.deletedAt && (
                                                     <div className={styles.actions}>
                                                         <button type="button" onClick={() => openEdit(message)}>
-                                                            <Pencil size={13} /> Edit
+                                                            <Pencil strokeWidth={1.85} size={13} /> Edit
                                                         </button>
                                                         <button type="button" onClick={() => openDelete(message)}>
-                                                            <Trash2 size={13} /> Delete
+                                                            <Trash2 strokeWidth={1.85} size={13} /> Delete
                                                         </button>
                                                     </div>
                                                 )}
@@ -191,23 +191,23 @@ function ChatWorkspace({ team }) {
                             }}
                         />
                         <Button type="submit" busy={send.isPending} disabled={!draft.trim()}>
-                            <Send size={17} /> Send
+                            <Send strokeWidth={1.85} size={17} /> Send
                         </Button>
                     </div>
                     <span className={styles.composerHint}>Enter to send · Shift + Enter for a new line</span>
                 </form>
             </section>
             {editing && (
-                <Modal title="Edit message" onClose={() => setEditing(null)}>
+                <Modal title="Edit message" onClose={() => setEditing(null)} busy={edit.isPending}>
                     <form
                         className={ui.form}
                         onSubmit={event => {
                             event.preventDefault();
-                            if (editText.trim()) edit.mutate({ id: editing.messageId, content: editText.trim() });
+                            if (editText.trim() && !edit.isPending) edit.mutate({ id: editing.messageId, content: editText.trim() });
                         }}
                     >
                         <Alert error={edit.error} />
-                        <Field label="Message" htmlFor="edit-message">
+                        <Field label="Message" htmlFor="edit-message" error={edit.error?.fieldErrors?.content}>
                             <textarea
                                 id="edit-message"
                                 rows={4}
@@ -217,7 +217,7 @@ function ChatWorkspace({ team }) {
                             />
                         </Field>
                         <div className={ui.formActions}>
-                            <Button variant="secondary" onClick={() => setEditing(null)}>
+                            <Button variant="secondary" disabled={edit.isPending} onClick={() => setEditing(null)}>
                                 Cancel
                             </Button>
                             <Button type="submit" busy={edit.isPending} disabled={!editText.trim()}>
