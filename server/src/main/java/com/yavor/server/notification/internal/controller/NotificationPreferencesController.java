@@ -1,6 +1,6 @@
-package com.yavor.server.auth.internal.controller;
+package com.yavor.server.notification.internal.controller;
 
-import com.yavor.server.auth.internal.dto.request.UpdateNotificationPreferencesRequest;
+import com.yavor.server.notification.internal.dto.request.UpdateNotificationPreferencesRequest;
 import com.yavor.server.notification.api.NotificationPreferencesApi;
 import com.yavor.server.notification.api.NotificationPreferencesView;
 import io.swagger.v3.oas.annotations.Operation;

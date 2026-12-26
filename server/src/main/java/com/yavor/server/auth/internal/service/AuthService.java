@@ -1,5 +1,8 @@
 package com.yavor.server.auth.internal.service;
 
+import com.yavor.server.auth.event.PasswordResetEmailRequestedEvent;
+import com.yavor.server.auth.event.UserRegisteredEvent;
+import com.yavor.server.auth.event.VerificationEmailRequestedEvent;
 import com.yavor.server.auth.internal.dto.request.*;
 import com.yavor.server.auth.internal.entity.AuthTokenPurpose;
 import com.yavor.server.auth.internal.entity.User;
@@ -7,12 +10,11 @@ import com.yavor.server.auth.internal.entity.UserProfile;
 import com.yavor.server.auth.internal.repository.UserProfileRepository;
 import com.yavor.server.auth.internal.repository.UserRepository;
 import com.yavor.server.exception.custom.*;
-import com.yavor.server.notification.api.NotificationApi;
-import com.yavor.server.notification.api.NotificationPreferencesApi;
 import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -35,8 +37,7 @@ public class AuthService {
     private final UserProfileRepository userProfileRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthTokenService authTokenService;
-    private final NotificationApi notificationApi;
-    private final NotificationPreferencesApi notificationPreferencesApi;
+    private final ApplicationEventPublisher eventPublisher;
     private final RefreshSessionService refreshSessionService;
     private final int loginMaxAttempts;
     private final long loginLockMinutes;
@@ -47,8 +48,7 @@ public class AuthService {
             UserProfileRepository userProfileRepository,
             PasswordEncoder passwordEncoder,
             AuthTokenService authTokenService,
-            NotificationApi notificationApi,
-            NotificationPreferencesApi notificationPreferencesApi,
+            ApplicationEventPublisher eventPublisher,
             RefreshSessionService refreshSessionService,
             @Value("${app.auth.login-max-attempts}") int loginMaxAttempts,
             @Value("${app.auth.login-lock-minutes}") long loginLockMinutes
@@ -57,8 +57,7 @@ public class AuthService {
         this.userProfileRepository = userProfileRepository;
         this.passwordEncoder = passwordEncoder;
         this.authTokenService = authTokenService;
-        this.notificationApi = notificationApi;
-        this.notificationPreferencesApi = notificationPreferencesApi;
+        this.eventPublisher = eventPublisher;
         this.refreshSessionService = refreshSessionService;
         this.loginMaxAttempts = loginMaxAttempts;
         this.loginLockMinutes = loginLockMinutes;
@@ -87,10 +86,10 @@ public class AuthService {
         profile.setLastName(request.lastName().trim());
 
         userProfileRepository.save(profile);
-        notificationPreferencesApi.initializePreferences(savedUser.getId());
+        eventPublisher.publishEvent(new UserRegisteredEvent(savedUser.getId()));
 
         AuthTokenService.IssuedCode code = authTokenService.createCode(savedUser, AuthTokenPurpose.EMAIL_VERIFICATION);
-        sendVerificationEmailAfterCommit(email, code);
+        sendVerificationEmailAfterCommit(savedUser, code);
     }
 
     @Transactional(noRollbackFor = {InvalidVerificationCodeException.class,VerificationCodeAttemptsExceededException.class})
@@ -116,7 +115,7 @@ public class AuthService {
         }
 
         AuthTokenService.IssuedCode code = authTokenService.resendCode(user, AuthTokenPurpose.EMAIL_VERIFICATION);
-        sendVerificationEmailAfterCommit(user.getEmail(), code);
+        sendVerificationEmailAfterCommit(user, code);
     }
 
     @Transactional(noRollbackFor = {InvalidCredentialsException.class, AccountLockedException.class})
@@ -183,7 +182,7 @@ public class AuthService {
 
         sendEmailAfterCommit(() -> {
             try {
-                notificationApi.sendPasswordResetEmail(user.getEmail(), code.code(), code.expirationMinutes());
+                eventPublisher.publishEvent(new PasswordResetEmailRequestedEvent(user.getId(), user.getEmail(), code.code(), code.expirationMinutes()));
             } catch (EmailDeliveryException exception) {
                 logger.warn("Password reset email delivery failed", exception);
             }
@@ -228,8 +227,8 @@ public class AuthService {
         }
     }
 
-    private void sendVerificationEmailAfterCommit(String email, AuthTokenService.IssuedCode code) {
-        sendEmailAfterCommit(() -> notificationApi.sendVerificationEmail(email, code.code(), code.expirationMinutes()));
+    private void sendVerificationEmailAfterCommit(User user, AuthTokenService.IssuedCode code) {
+        sendEmailAfterCommit(() -> eventPublisher.publishEvent(new VerificationEmailRequestedEvent(user.getId(), user.getEmail(), code.code(), code.expirationMinutes())));
     }
 
     private void sendEmailAfterCommit(Runnable sendEmail) {

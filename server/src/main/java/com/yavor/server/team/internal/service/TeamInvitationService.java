@@ -3,8 +3,8 @@ package com.yavor.server.team.internal.service;
 import com.yavor.server.auth.api.AuthApi;
 import com.yavor.server.auth.api.UserSummary;
 import com.yavor.server.exception.custom.*;
-import com.yavor.server.notification.api.NotificationApi;
 import com.yavor.server.team.api.TeamRole;
+import com.yavor.server.team.event.TeamInvitationEmailRequestedEvent;
 import com.yavor.server.team.internal.dto.request.CreateTeamInvitationRequest;
 import com.yavor.server.team.internal.dto.request.ResolveInvitationRequest;
 import com.yavor.server.team.internal.dto.response.TeamInvitationResponse;
@@ -15,6 +15,7 @@ import com.yavor.server.team.internal.entity.TeamMemberId;
 import com.yavor.server.team.internal.repository.TeamInvitationRepository;
 import com.yavor.server.team.internal.repository.TeamMemberRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -44,7 +45,7 @@ public class TeamInvitationService {
     private final TeamAccessService teamAccessService;
     private final TeamMemberService teamMemberService;
     private final AuthApi authApi;
-    private final NotificationApi notificationApi;
+    private final ApplicationEventPublisher eventPublisher;
     private final long expirationDays;
     private final String invitationUrl;
     private final SecureRandom secureRandom = new SecureRandom();
@@ -55,7 +56,7 @@ public class TeamInvitationService {
             TeamAccessService teamAccessService,
             TeamMemberService teamMemberService,
             AuthApi authApi,
-            NotificationApi notificationApi,
+            ApplicationEventPublisher eventPublisher,
             @Value("${app.team.invitation-expiration-days}") long expirationDays,
             @Value("${app.team.invitation-url}") String invitationUrl
     ) {
@@ -64,7 +65,7 @@ public class TeamInvitationService {
         this.teamAccessService = teamAccessService;
         this.teamMemberService = teamMemberService;
         this.authApi = authApi;
-        this.notificationApi = notificationApi;
+        this.eventPublisher = eventPublisher;
         this.expirationDays = expirationDays;
         this.invitationUrl = invitationUrl;
     }
@@ -111,7 +112,7 @@ public class TeamInvitationService {
                 .build()
                 .toUriString();
 
-        sendInvitationAfterCommit(email, team.getName(), fullName(inviter), invitationLink);
+        sendInvitationAfterCommit(new TeamInvitationEmailRequestedEvent(recipient.userId(), email, team.getName(), fullName(inviter), invitationLink, expirationDays));
 
         return toResponse(savedInvitation, inviter, now);
     }
@@ -266,12 +267,12 @@ public class TeamInvitationService {
         );
     }
 
-    private void sendInvitationAfterCommit(String email, String teamName, String inviterName, String invitationLink) {
+    private void sendInvitationAfterCommit(TeamInvitationEmailRequestedEvent event) {
         // Send only after the invitation can be opened by the recipient.
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                notificationApi.sendTeamInvitationEmail(email, teamName, inviterName, invitationLink, expirationDays);
+                eventPublisher.publishEvent(event);
             }
         });
     }
