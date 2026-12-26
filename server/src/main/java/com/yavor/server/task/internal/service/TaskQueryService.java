@@ -5,6 +5,8 @@ import com.yavor.server.auth.api.UserSummary;
 import com.yavor.server.exception.custom.InvalidRequestException;
 import com.yavor.server.exception.custom.ResourceNotFoundException;
 import com.yavor.server.task.api.TaskApi;
+import com.yavor.server.task.api.TaskMetrics;
+import com.yavor.server.task.api.TaskMetricsApi;
 import com.yavor.server.task.api.TaskStatus;
 import com.yavor.server.task.api.TaskSummary;
 import com.yavor.server.task.internal.dto.request.TaskFilterRequest;
@@ -30,7 +32,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
-public class TaskQueryService implements TaskApi {
+public class TaskQueryService implements TaskApi, TaskMetricsApi {
 
     private final TaskRepository taskRepository;
     private final TaskAccessService taskAccessService;
@@ -97,6 +99,13 @@ public class TaskQueryService implements TaskApi {
         return taskRepository.findOverdueAssignedTasks(now, TaskStatus.DONE).stream()
                 .map(this::toSummary)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TaskMetrics getMetrics(Instant now) {
+        return new TaskMetrics(taskRepository.count(), taskRepository.countByStatusNot(TaskStatus.DONE),
+                taskRepository.countByStatus(TaskStatus.DONE), taskRepository.countByDueAtBeforeAndStatusNot(now, TaskStatus.DONE));
     }
 
     TaskResponse toResponse(Task task) {

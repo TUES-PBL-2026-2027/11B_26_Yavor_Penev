@@ -17,6 +17,9 @@ public interface TaskRepository extends JpaRepository<Task, UUID>, JpaSpecificat
     Optional<Task> findByIdAndTeamId(UUID taskId, UUID teamId);
 
     boolean existsByTeamIdAndStatus(UUID teamId, TaskStatus status);
+    long countByStatus(TaskStatus status);
+    long countByStatusNot(TaskStatus status);
+    long countByDueAtBeforeAndStatusNot(Instant dueAt, TaskStatus status);
 
     List<Task> findAllByTeamIdAndAssigneeUserId(UUID teamId, UUID assigneeUserId);
 

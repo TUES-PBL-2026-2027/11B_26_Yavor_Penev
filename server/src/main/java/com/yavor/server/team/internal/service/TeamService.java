@@ -3,6 +3,8 @@ package com.yavor.server.team.internal.service;
 import com.yavor.server.exception.custom.InvalidRequestException;
 import com.yavor.server.team.api.TeamApi;
 import com.yavor.server.team.api.TeamMemberSummary;
+import com.yavor.server.team.api.TeamMetrics;
+import com.yavor.server.team.api.TeamMetricsApi;
 import com.yavor.server.team.api.TeamRole;
 import com.yavor.server.team.api.TeamSummary;
 import com.yavor.server.team.event.TeamCreatedEvent;
@@ -24,7 +26,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
-public class TeamService implements TeamApi {
+public class TeamService implements TeamApi, TeamMetricsApi {
 
     private final TeamRepository teamRepository;
     private final TeamMemberRepository teamMemberRepository;
@@ -102,6 +104,12 @@ public class TeamService implements TeamApi {
     public Optional<TeamSummary> findTeamById(UUID teamId) {
         return teamRepository.findById(teamId)
                 .map(team -> new TeamSummary(team.getId(), team.getName(), team.getDescription()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TeamMetrics getMetrics() {
+        return new TeamMetrics(teamRepository.count(), teamMemberRepository.count());
     }
 
     @Override
