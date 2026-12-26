@@ -1,3 +1,4 @@
+import { useToast } from '../../hooks/useToast.js';
 import { useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -5,7 +6,6 @@ import { Trash2 } from 'lucide-react';
 import { teamService } from '../../services/teamService.js';
 import { isOwner } from '../../utils/permissions.js';
 import Button from '../../components/ui/Button.jsx';
-import Alert from '../../components/ui/Alert.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import TeamForm from '../../components/team/TeamForm.jsx';
 import { EmptyState } from '../../components/ui/State.jsx';
@@ -15,11 +15,13 @@ import styles from '../Page.module.css';
 export default function TeamSettingsPage() {
     const { team } = useOutletContext();
     const queryClient = useQueryClient();
+    const notify = useToast();
     const navigate = useNavigate();
     const [confirm, setConfirm] = useState(false);
     const update = useMutation({
         mutationFn: body => teamService.update(team.teamId, body),
         onSuccess: data => {
+            notify('Team details updated.');
             queryClient.setQueryData(['team', team.teamId], data);
             queryClient.invalidateQueries({ queryKey: ['teams'] });
         }
@@ -27,6 +29,7 @@ export default function TeamSettingsPage() {
     const remove = useMutation({
         mutationFn: () => teamService.remove(team.teamId),
         onSuccess: () => {
+            notify('Team deleted successfully.');
             queryClient.removeQueries({ queryKey: ['team', team.teamId] });
             queryClient.invalidateQueries({ queryKey: ['teams'] });
             queryClient.invalidateQueries({ queryKey: ['tasks'] });
@@ -49,7 +52,6 @@ export default function TeamSettingsPage() {
                     <h2>Team details</h2>
                 </header>
                 <div className={`${styles.sectionBody} ${styles.formMax}`}>
-                    {update.isSuccess && <Alert type="success">Team details updated.</Alert>}
                     <TeamForm
                         key={`${team.name}-${team.description}`}
                         team={team}
@@ -69,7 +71,7 @@ export default function TeamSettingsPage() {
                             Permanently remove this team, its tasks, invitations and messages.
                         </p>
                         <Button variant="danger" onClick={() => setConfirm(true)}>
-                            <Trash2 size={17} /> Delete team
+                            <Trash2 strokeWidth={1.85} size={17} /> Delete team
                         </Button>
                     </div>
                 </div>

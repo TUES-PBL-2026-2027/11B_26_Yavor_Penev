@@ -61,7 +61,7 @@
 }
 .tab:hover {
     color: var(--color-primary);
-    background: #edf2fb;
+    background: var(--color-primary-soft);
 }
 .tab.active {
     color: var(--color-primary);

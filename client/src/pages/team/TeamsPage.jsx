@@ -1,3 +1,4 @@
+import { useToast } from '../../hooks/useToast.js';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -15,6 +16,7 @@ import styles from '../Page.module.css';
 
 export default function TeamsPage() {
     const queryClient = useQueryClient();
+    const notify = useToast();
     const navigate = useNavigate();
     const [params, setParams] = useSearchParams();
     const [search, setSearch] = useState('');
@@ -22,6 +24,7 @@ export default function TeamsPage() {
     const create = useMutation({
         mutationFn: teamService.create,
         onSuccess: team => {
+            notify('Team created successfully.');
             queryClient.invalidateQueries({ queryKey: ['teams'] });
             navigate(`/teams/${team.teamId}`);
         }
@@ -48,13 +51,13 @@ export default function TeamsPage() {
                 title="My teams"
                 action={
                     <Button onClick={show}>
-                        <Plus size={19} /> New team
+                        <Plus strokeWidth={1.85} size={19} /> New team
                     </Button>
                 }
             />
             <div className={styles.stack}>
                 <label className={styles.search}>
-                    <Search size={18} />
+                    <Search strokeWidth={1.85} size={18} />
                     <input
                         placeholder="Search teams"
                         value={search}
@@ -75,9 +78,9 @@ export default function TeamsPage() {
                                 search ? 'Try another search.' : 'Bring your tasks and team communication together.'
                             }
                             action={
-                                !search && (
+                                search ? <Button variant="secondary" onClick={() => setSearch('')}>Clear search</Button> : (
                                     <Button onClick={show}>
-                                        <Plus size={17} /> New team
+                                        <Plus strokeWidth={1.85} size={17} /> New team
                                     </Button>
                                 )
                             }
@@ -101,7 +104,7 @@ export default function TeamsPage() {
                                 <p className={styles.teamDescription}>{team.description || 'No description'}</p>
                                 <div className={styles.teamCardFooter}>
                                     <span>Created {formatDate(team.createdAt)}</span>
-                                    <ArrowRight size={18} />
+                                    <ArrowRight strokeWidth={1.85} size={18} />
                                 </div>
                             </Link>
                         ))}
@@ -109,7 +112,7 @@ export default function TeamsPage() {
                 )}
             </div>
             {open && (
-                <Modal title="Create team" onClose={close}>
+                <Modal title="Create team" onClose={close} busy={create.isPending}>
                     <TeamForm onSubmit={create.mutate} onCancel={close} busy={create.isPending} error={create.error} />
                 </Modal>
             )}

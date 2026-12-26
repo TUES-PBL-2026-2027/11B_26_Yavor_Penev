@@ -1,3 +1,4 @@
+import { useToast } from '../../hooks/useToast.js';
 import { useState } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -20,6 +21,7 @@ export default function TeamMembersPage() {
     const { team } = useOutletContext();
     const { user } = useAuth();
     const queryClient = useQueryClient();
+    const notify = useToast();
     const [params, setParams] = useSearchParams();
     const [search, setSearch] = useState('');
     const [confirmation, setConfirmation] = useState(null);
@@ -37,7 +39,8 @@ export default function TeamMembersPage() {
             role
                 ? teamService.updateRole(team.teamId, member.userId, role)
                 : teamService.removeMember(team.teamId, member.userId),
-        onSuccess: () => {
+        onSuccess: (_, { role }) => {
+            notify(role ? (role === 'MANAGER' ? 'Member promoted to manager.' : 'Manager demoted to member.') : 'Member removed.');
             invalidate();
             setConfirmation(null);
         }
@@ -53,14 +56,14 @@ export default function TeamMembersPage() {
                 <h2 className={styles.grow}>Team members</h2>
                 {owner && (
                     <Link className={ui.button} to={`/teams/${team.teamId}/invitations?new=1`}>
-                        <UserPlus size={18} /> Invite member
+                        <UserPlus strokeWidth={1.85} size={18} /> Invite member
                     </Link>
                 )}
             </div>
             <section className={ui.card}>
                 <div className={styles.toolbar}>
                     <label className={styles.search}>
-                        <Search size={17} />
+                        <Search strokeWidth={1.85} size={17} />
                         <input
                             aria-label="Search members"
                             placeholder="Search members"
@@ -75,7 +78,7 @@ export default function TeamMembersPage() {
                 ) : members.isError ? (
                     <ErrorState error={members.error} retry={members.refetch} />
                 ) : !filtered.length ? (
-                    <EmptyState title="No matching members" icon={Users} />
+                    <EmptyState title="No matching members" icon={Users} action={search && <Button variant="secondary" onClick={() => setSearch('')}>Clear search</Button>} />
                 ) : (
                     <div className={ui.tableWrap}>
                         <table className={ui.table}>
@@ -142,7 +145,7 @@ export default function TeamMembersPage() {
                                                                 setConfirmation({ member });
                                                             }}
                                                         >
-                                                            <UserMinus size={17} />
+                                                            <UserMinus strokeWidth={1.85} size={17} />
                                                         </Button>
                                                     </div>
                                                 )}
