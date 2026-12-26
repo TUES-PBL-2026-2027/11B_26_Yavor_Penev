@@ -1,3 +1,4 @@
+import { useToast } from '../../hooks/useToast.js';
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -18,6 +19,7 @@ import styles from '../Page.module.css';
 export default function ProfilePage() {
     const { user, refreshProfile } = useAuth();
     const queryClient = useQueryClient();
+    const notify = useToast();
     const fileRef = useRef(null);
     const [fileError, setFileError] = useState(null);
     const {
@@ -29,6 +31,7 @@ export default function ProfilePage() {
     const update = useMutation({
         mutationFn: profileService.update,
         onSuccess: async profile => {
+            notify('Profile updated successfully.');
             await refreshProfile();
             reset({ firstName: profile.firstName, lastName: profile.lastName });
             queryClient.invalidateQueries({ queryKey: ['members'] });
@@ -36,7 +39,8 @@ export default function ProfilePage() {
     });
     const picture = useMutation({
         mutationFn: file => (file ? profileService.uploadAvatar(file) : profileService.removeAvatar()),
-        onSuccess: async () => {
+        onSuccess: async (_, file) => {
+            notify(file ? 'Profile picture updated.' : 'Profile picture removed.');
             await refreshProfile();
             await queryClient.invalidateQueries({ queryKey: ['avatar'] });
             await queryClient.invalidateQueries({ queryKey: ['members'] });
@@ -48,10 +52,14 @@ export default function ProfilePage() {
     });
     const updatePrefs = useMutation({
         mutationFn: profileService.updatePreferences,
-        onSuccess: data => queryClient.setQueryData(['notification-preferences'], data)
+        onSuccess: data => {
+            queryClient.setQueryData(['notification-preferences'], data);
+            notify('Notification preferences saved.');
+        }
     });
 
     function saveNames(data) {
+        if (update.isPending) return;
         const changes = {};
         if (data.firstName.trim() !== user.firstName) changes.firstName = data.firstName.trim();
         if (data.lastName.trim() !== user.lastName) changes.lastName = data.lastName.trim();
@@ -103,7 +111,7 @@ export default function ProfilePage() {
                                 busy={picture.isPending}
                                 onClick={() => fileRef.current.click()}
                             >
-                                <Camera size={17} /> {user.customAvatar ? 'Change picture' : 'Upload picture'}
+                                <Camera strokeWidth={1.85} size={17} /> {user.customAvatar ? 'Change picture' : 'Upload picture'}
                             </Button>
                             {user.customAvatar && (
                                 <Button
@@ -111,7 +119,7 @@ export default function ProfilePage() {
                                     disabled={picture.isPending}
                                     onClick={() => picture.mutate(null)}
                                 >
-                                    <Trash2 size={16} /> Remove picture
+                                    <Trash2 strokeWidth={1.85} size={16} /> Remove picture
                                 </Button>
                             )}
                         </div>
@@ -124,7 +132,6 @@ export default function ProfilePage() {
                     <div className={styles.sectionBody}>
                         <form className={`${ui.form} ${styles.formMax}`} onSubmit={handleSubmit(saveNames)} noValidate>
                             <Alert error={update.error} />
-                            {update.isSuccess && <Alert type="success">Profile updated.</Alert>}
                             <div className={ui.formRow}>
                                 <Field
                                     label="First name"
