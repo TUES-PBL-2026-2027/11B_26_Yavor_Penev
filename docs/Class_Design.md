@@ -51,10 +51,7 @@ classDiagram
     class PasswordEncoder {
         <<interface>>
     }
-    class NotificationApi {
-        <<interface>>
-    }
-    class NotificationPreferencesApi {
+    class ApplicationEventPublisher {
         <<interface>>
     }
     class JwtUtil
@@ -66,8 +63,7 @@ classDiagram
     AuthService --> AuthTokenService
     AuthService --> RefreshSessionService
     AuthService --> PasswordEncoder
-    AuthService --> NotificationApi
-    AuthService --> NotificationPreferencesApi
+    AuthService --> ApplicationEventPublisher
     AuthTokenService --> AuthTokenRepository
     AuthTokenService --> PasswordEncoder
     RefreshSessionService --> RefreshSessionRepository
@@ -136,7 +132,6 @@ classDiagram
 classDiagram
     direction TB
     class ProfileController
-    class NotificationPreferencesController
     class ProfileService {
         +getProfile()
         +updateProfile()
@@ -161,9 +156,6 @@ classDiagram
     class UserProfileRepository {
         <<interface>>
     }
-    class NotificationPreferencesApi {
-        <<interface>>
-    }
     class UserProfile
     class User
 
@@ -176,7 +168,6 @@ classDiagram
     AvatarService --> AvatarStorageService
     UserProfileRepository ..> UserProfile : persists
     UserProfile "0..1" --> "1" User : user
-    NotificationPreferencesController --> NotificationPreferencesApi
 ```
 
 `ProfileService` exposes the public user lookup contract through `AuthApi`. Other modules receive `UserSummary` records and `ProfilePicture` values instead of operating on the account entities.
@@ -316,7 +307,7 @@ classDiagram
     class AuthApi {
         <<interface>>
     }
-    class NotificationApi {
+    class ApplicationEventPublisher {
         <<interface>>
     }
     class TeamInvitation
@@ -327,7 +318,7 @@ classDiagram
     TeamInvitationService --> TeamInvitationRepository
     TeamInvitationService --> TeamMemberRepository
     TeamInvitationService --> AuthApi
-    TeamInvitationService --> NotificationApi
+    TeamInvitationService --> ApplicationEventPublisher
     TeamInvitationRepository ..> TeamInvitation : persists
 ```
 
@@ -638,14 +629,34 @@ This allows an existing connection to lose access when its authenticated session
 ```mermaid
 classDiagram
     direction TB
-    class AuthService
-    class TeamInvitationService
+    class NotificationEventListener
+    class NotificationScheduler
+    class TaskReminderService
+    class TaskNotificationDeliveryService
+    class EmailNotificationService
+    class EmailNotificationRepository {
+        <<interface>>
+    }
+    class EmailNotification
+    class TaskApi {
+        <<interface>>
+    }
+    class AuthApi {
+        <<interface>>
+    }
+    class TeamApi {
+        <<interface>>
+    }
     class NotificationPreferencesController
     class NotificationApi {
         <<interface>>
         +sendVerificationEmail()
         +sendPasswordResetEmail()
         +sendTeamInvitationEmail()
+        +sendTaskAssignmentEmail()
+        +sendTaskDeadlineChangedEmail()
+        +sendUpcomingDeadlineEmail()
+        +sendOverdueTaskEmail()
     }
     class NotificationPreferencesApi {
         <<interface>>
@@ -663,9 +674,23 @@ classDiagram
     }
     class NotificationPreferences
 
-    AuthService --> NotificationApi
-    AuthService --> NotificationPreferencesApi
-    TeamInvitationService --> NotificationApi
+    NotificationEventListener --> NotificationApi
+    NotificationEventListener --> NotificationPreferencesApi
+    NotificationEventListener --> EmailNotificationService
+    NotificationScheduler --> EmailNotificationService
+    NotificationScheduler --> TaskNotificationDeliveryService
+    NotificationScheduler --> TaskReminderService
+    TaskReminderService --> TaskApi
+    TaskReminderService --> EmailNotificationService
+    TaskNotificationDeliveryService --> TaskApi
+    TaskNotificationDeliveryService --> AuthApi
+    TaskNotificationDeliveryService --> TeamApi
+    TaskNotificationDeliveryService --> NotificationApi
+    TaskNotificationDeliveryService --> EmailNotificationService
+    TaskNotificationDeliveryService --> EmailNotificationRepository
+    EmailNotificationService --> EmailNotificationRepository
+    EmailNotificationService --> NotificationPreferencesApi
+    EmailNotificationRepository ..> EmailNotification : persists
     NotificationPreferencesController --> NotificationPreferencesApi
     EmailService ..|> NotificationApi
     EmailService --> JavaMailSender
@@ -674,9 +699,11 @@ classDiagram
     NotificationPreferencesRepository ..> NotificationPreferences : persists
 ```
 
-`EmailService` implements the public notification contract and uses `JavaMailSender` to deliver HTML messages. It loads the appropriate template, replaces escaped template variables and sends the rendered message. The currently implemented email operations are verification, password recovery and team invitations.
+`EmailService` implements the notification contract and uses `JavaMailSender` to deliver HTML messages for verification, password recovery, invitations, task assignments, deadline changes and reminders. `NotificationEventListener` receives Auth, Team and Task events and delegates email delivery or queue creation.
 
 `NotificationPreferencesService` implements the preferences contract, initializes preferences for new users and updates the stored settings independently of email delivery.
+
+`EmailNotificationService` persists notification records and enqueues task emails in the originating transaction. `TaskReminderService` finds deadlines through `TaskApi` and enqueues one reminder per recipient, task, deadline and reminder type. `NotificationScheduler` periodically processes the queue. `TaskNotificationDeliveryService` checks the current recipient, membership, task state and preferences before sending, records the outcome and retries temporary email delivery failures up to the configured attempt limit.
 
 ---
 
@@ -724,10 +751,11 @@ The implemented modules communicate through public Java interfaces and Spring ap
 
 ```mermaid
 flowchart TD
-    Auth[Auth & Profile] -->|notification API| Notification[Notification]
+    Notification[Notification] -->|auth API and events| Auth[Auth & Profile]
     Team[Team] -->|auth API| Auth
-    Team -->|notification API| Notification
-    Task[Task] -->|auth API| Auth
+    Notification -->|team API and events| Team
+    Notification -->|task API and events| Task[Task]
+    Task -->|auth API| Auth
     Task -->|team API and team events| Team
     Chat[Chat] -->|auth and access token APIs| Auth
     Chat -->|team API| Team
@@ -741,7 +769,7 @@ flowchart TD
 | `AccessTokenApi` | `AccessTokenService` | Authentication and active-session verification in HTTP and STOMP. |
 | `TeamApi` | `TeamService` | Membership, team roles, team summaries and team locking for Task and Chat. |
 | `TaskApi` | `TaskQueryService` | Public task lookup and deadline queries. |
-| `NotificationApi` | `EmailService` | Email verification, password recovery and team invitations. |
+| `NotificationApi` | `EmailService` | Email verification, password recovery, team invitations, task assignments, deadline changes and reminders. |
 | `NotificationPreferencesApi` | `NotificationPreferencesService` | Initialization, retrieval and update of email preferences. |
 
 Public interfaces expose DTOs or identifiers across module boundaries. `ModularityTests` verify the Spring Modulith module dependencies and the named API and event interfaces.
@@ -750,14 +778,18 @@ Public interfaces expose DTOs or identifiers across module boundaries. `Modulari
 
 | Event | Publisher | Implemented behavior |
 | --- | --- | --- |
+| `UserRegisteredEvent` | `AuthService` | `NotificationEventListener` initializes notification preferences. |
+| `VerificationEmailRequestedEvent` | `AuthService` | Sends the verification email and records the outcome after account commit. |
+| `PasswordResetEmailRequestedEvent` | `AuthService` | Sends the password recovery email after commit and records the outcome. |
+| `TeamInvitationEmailRequestedEvent` | `TeamInvitationService` | Sends the invitation email after commit and records the outcome. |
 | `TeamCreatedEvent` | `TeamService` | `TaskLifecycleListener` initializes default Kanban statuses. |
 | `TeamMemberRemovedEvent` | `TeamMemberService` | `TaskLifecycleListener` clears tasks assigned to the departed member. |
-| `TaskAssignmentChangedEvent` | `TaskService` | Publishes the previous and current assignee identifiers. |
-| `TaskDeadlineChangedEvent` | `TaskService` | Publishes the previous and current deadline and the assignee identifier. |
+| `TaskAssignmentChangedEvent` | `TaskService` | Enqueues an assignment email for the new assignee when enabled. |
+| `TaskDeadlineChangedEvent` | `TaskService` | Enqueues a deadline change email for the assignee when enabled. |
 | `TaskStatusChangedEvent` | `TaskService` | Publishes the previous and current task status. |
 | `TaskDeletedEvent` | `TaskService` | Publishes the deleted task and team identifiers. |
 
-The Team events have synchronous business handlers in the Task module. Task events are published through the public event contract when the respective task changes occur.
+Team lifecycle events have synchronous handlers in the Task module. Notification listeners enqueue task emails within the same transaction as the task change. Events containing verification codes or invitation tokens are dispatched synchronously after commit, and their sensitive payloads are not included in the persistent delivery queue.
 
 ### Registration Flow
 
@@ -767,18 +799,20 @@ sequenceDiagram
     participant A as AuthService
     participant U as UserRepository
     participant P as UserProfileRepository
-    participant N as NotificationPreferencesApi
+    participant N as NotificationEventListener
     participant T as AuthTokenService
     participant E as NotificationApi
 
     C->>A: registerUser(request)
     A->>U: Save account with password hash
     A->>P: Save profile
-    A->>N: initializePreferences(userId)
+    A->>N: UserRegisteredEvent
+    Note over N: Initialize preferences
     A->>T: createCode(user, EMAIL_VERIFICATION)
     T-->>A: IssuedCode
     Note over A: Commit account transaction
-    A->>E: sendVerificationEmail(...)
+    A->>N: VerificationEmailRequestedEvent
+    N->>E: sendVerificationEmail(...)
     A-->>C: Registration completed
 ```
 
@@ -852,7 +886,7 @@ The following examples identify SOLID principles supported by concrete design de
 | Single Responsibility (SRP) | `AuthTokenService`, `RefreshSessionService` and `AuthService` separate code verification, session management and authentication use cases. `AvatarStorageService` separates file operations from `AvatarService`. | Code verification, session persistence and avatar file handling are delegated to dedicated classes. |
 | Open/Closed (OCP) | `TeamService` publishes `TeamCreatedEvent`; `TaskLifecycleListener` handles the event to initialize Kanban statuses. | Task initialization is implemented in an event listener. The team creation service depends on the event publisher and the team event record. |
 | Interface Segregation (ISP) | `AuthApi` and `AccessTokenApi` separate profile lookups from authentication. `NotificationApi` and `NotificationPreferencesApi` separate email delivery from preference management. | Consumers depend on the operations relevant to their use cases. |
-| Dependency Inversion (DIP) | `TaskAccessService` receives `TeamApi`; `ChatMessageService` receives `TeamApi` and `AuthApi`; `AuthService` receives notification interfaces. | Business logic depends on public contracts, with Spring supplying the concrete implementations through constructor injection. |
+| Dependency Inversion (DIP) | `TaskAccessService` receives `TeamApi`; `ChatMessageService` receives `TeamApi` and `AuthApi`; `TaskNotificationDeliveryService` receives `TaskApi`, `TeamApi`, `AuthApi` and `NotificationApi`. | Business logic depends on public contracts, with Spring supplying the concrete implementations through constructor injection. |
 
 The integration tests also exercise these boundaries with mock notification implementations, while `ModularityTests` verify the configured inter-module dependencies.
 
@@ -864,7 +898,7 @@ The integration tests also exercise these boundaries with mock notification impl
 | --- | --- | --- |
 | Repository | `UserRepository`, `TeamRepository`, `TaskRepository`, `ChatMessageRepository` | Uses Spring Data `JpaRepository` interfaces to encapsulate retrieval and persistence operations. |
 | Data Transfer Object (DTO) | `RegisterRequest`, `UserSummary`, `TeamResponse`, `TaskSummary`, `ChatMessageResponse` | Transfers structured data across HTTP and module boundaries while keeping persistence entities internal. |
-| Observer (event publisher/listener) | `ApplicationEventPublisher`, `TeamCreatedEvent`, `TeamMemberRemovedEvent`, `TaskLifecycleListener` | Publishes Spring application events and invokes the registered `@EventListener` methods for team lifecycle changes. |
+| Observer (event publisher/listener) | `ApplicationEventPublisher`, `TeamCreatedEvent`, `TeamMemberRemovedEvent`, `TaskLifecycleListener`, `NotificationEventListener` | Publishes Spring application events and invokes registered `@EventListener` methods for team lifecycle changes and email notifications. |
 | Specification | `TaskSpecifications`, `TaskRepository` | Builds a `Specification<Task>` from the request filters and passes it to the repository through `JpaSpecificationExecutor`. |
 | Chain of Responsibility | `SecurityFilterChain`, `JwtAuthenticationFilter`, `OncePerRequestFilter` | Uses the Spring Security filter chain. `JwtAuthenticationFilter` performs token authentication and delegates to `FilterChain.doFilter`. |
 | Interceptor | `ChatInboundInterceptor`, `ChatOutboundInterceptor`, `ChatWebSocketConfig` | Implements Spring's `ChannelInterceptor` contract to check authentication and authorization before processing or delivering chat messages. |
