@@ -7,7 +7,7 @@ export default function Alert({ error, children, type = 'error' }) {
     const Icon = type === 'success' ? CheckCircle2 : type === 'info' ? Info : AlertCircle;
     return (
         <div role={type === 'error' ? 'alert' : 'status'} className={`${styles.alert} ${styles[type] || ''}`}>
-            <Icon size={17} /> <span>{message}</span>
+            <Icon strokeWidth={1.85} size={17} /> <span>{message}</span>
         </div>
     );
 }

@@ -14,7 +14,7 @@ const colors = {
     IN_PROGRESS: 'blue',
     IN_TESTS: 'purple',
     IN_REVIEW: 'amber',
-    APPROVED: 'green',
+    APPROVED: 'teal',
     DONE: 'green',
     HIGH: 'red',
     MEDIUM: 'amber',

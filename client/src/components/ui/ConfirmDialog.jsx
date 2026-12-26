@@ -14,7 +14,7 @@ export default function ConfirmDialog({
     danger = true
 }) {
     return (
-        <Modal title={title} onClose={onClose}>
+        <Modal title={title} onClose={onClose} busy={busy}>
             <div className={styles.form}>
                 <p>{description}</p>
                 <Alert error={error} />

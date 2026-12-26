@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import Button from './Button.jsx';
 import styles from './ui.module.css';
 
-export default function Modal({ title, onClose, children, wide = false }) {
+export default function Modal({ title, onClose, children, wide = false, busy = false }) {
     const ref = useRef(null);
     const titleId = useId();
     useEffect(() => {
@@ -18,15 +18,15 @@ export default function Modal({ title, onClose, children, wide = false }) {
             aria-labelledby={titleId}
             onCancel={event => {
                 event.preventDefault();
-                onClose();
+                if (!busy) onClose();
             }}
         >
             <header className={styles.dialogHeader}>
                 <h2 id={titleId} className={styles.dialogTitle}>
                     {title}
                 </h2>
-                <Button variant="ghost" iconOnly aria-label="Close dialog" onClick={onClose}>
-                    <X size={20} />
+                <Button variant="ghost" iconOnly aria-label="Close dialog" disabled={busy} onClick={onClose}>
+                    <X strokeWidth={1.85} size={20} />
                 </Button>
             </header>
             <div className={styles.dialogBody}>{children}</div>

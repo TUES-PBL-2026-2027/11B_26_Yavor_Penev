@@ -5,17 +5,17 @@ import styles from './ui.module.css';
 export function LoadingState({ text = 'Loading…' }) {
     return (
         <div className={styles.state} role="status">
-            <LoaderCircle size={28} className={styles.spinner} />
+            <LoaderCircle strokeWidth={1.85} size={28} className={styles.spinner} />
             {text}
         </div>
     );
 }
 
-export function EmptyState({ title, description, icon: Icon = Inbox, action }) {
+export function EmptyState({ title, description, icon: Icon = Inbox, action, error = false }) {
     return (
-        <div className={styles.state}>
+        <div className={`${styles.state} ${error ? styles.errorState : ''}`} role={error ? 'alert' : undefined}>
             <span className={styles.stateIcon}>
-                <Icon size={22} />
+                <Icon strokeWidth={1.85} size={30} aria-hidden="true" />
             </span>
             <h2>{title}</h2>
             {description && <p>{description}</p>}
@@ -27,6 +27,7 @@ export function EmptyState({ title, description, icon: Icon = Inbox, action }) {
 export function ErrorState({ error, retry }) {
     return (
         <EmptyState
+            error
             icon={AlertCircle}
             title="Unable to load"
             description={error?.message || 'Please try again.'}
