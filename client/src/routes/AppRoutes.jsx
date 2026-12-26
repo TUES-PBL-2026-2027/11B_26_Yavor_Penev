@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { useAuth } from '../hooks/useAuth.js';
+import ToastProvider from '../context/ToastProvider.jsx';
 import AppLayout from '../layouts/AppLayout.jsx';
 import AuthLayout from '../layouts/AuthLayout.jsx';
 import TeamLayout from '../layouts/TeamLayout.jsx';
@@ -64,7 +65,7 @@ function AppRoutes() {
                 </Route>
             </Route>
             <Route element={<RequireAuth />}>
-                <Route element={<AppLayout />}>
+                <Route element={<ToastProvider><AppLayout /></ToastProvider>}>
                     <Route index element={<DashboardPage />} />
                     <Route path="/teams" element={<TeamsPage />} />
                     <Route path="/teams/:teamId" element={<TeamLayout />}>
