@@ -1,4 +1,4 @@
-package com.yavor.server.auth.internal.controller;
+package com.yavor.server.notification.internal.controller;
 
 import com.yavor.server.auth.internal.dto.request.LoginRequest;
 import com.yavor.server.auth.internal.dto.request.RegisterRequest;
