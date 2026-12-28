@@ -1,0 +1,124 @@
+:root {
+    color-scheme: light;
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+
+    --color-background: #ffffff;
+    --color-surface: #f6f8fc;
+    --color-text: #142033;
+    --color-text-secondary: #526174;
+    --color-primary: #2459db;
+    --color-border: #dfe5ee;
+    --color-primary-soft: #edf3ff;
+    --color-primary-hover: #1948c2;
+    --color-danger: #b91c1c;
+    --color-danger-soft: #fef2f2;
+    --color-success: #166534;
+    --color-success-soft: #f0fdf4;
+    --color-warning: #92400e;
+    --color-warning-soft: #fff6e3;
+    --color-purple: #5b42b6;
+    --color-purple-soft: #f0edff;
+    --color-neutral: #475569;
+    --color-neutral-soft: #f1f5f9;
+    --color-teal: #0f766e;
+    --color-teal-soft: #ecfdf5;
+    --color-control-border: #7a8799;
+    --color-primary-border: #9ab8f9;
+    --color-focus-soft: #dbeafe;
+    --color-danger-hover: #991b1b;
+    --color-overlay: #0f172a65;
+    --color-shadow-soft-color: #0f172a05;
+    --color-shadow-dialog-color: #0f172a30;
+    --color-shadow-control-color: #0002;
+    --radius: 12px;
+    --shadow: 0 12px 40px rgba(27, 44, 75, 0.07);
+
+    color: var(--color-text);
+    background-color: var(--color-surface);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+}
+
+#root {
+    min-height: 100vh;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.58;
+}
+button,
+a,
+input,
+select,
+textarea {
+    -webkit-tap-highlight-color: transparent;
+}
+:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+}
+a {
+    color: var(--color-primary);
+    text-decoration: none;
+}
+a:hover {
+    color: var(--color-primary-hover);
+}
+h1,
+h2,
+h3,
+p {
+    margin: 0;
+}
+h1 {
+    font-size: clamp(1.8rem, 3vw, 2.15rem);
+    font-weight: 720;
+    line-height: 1.24;
+    letter-spacing: -0.035em;
+}
+h2 {
+    font-size: 1.3rem;
+    font-weight: 680;
+    letter-spacing: -0.02em;
+}
+h3 {
+    font-size: 1.05rem;
+    font-weight: 650;
+}
+::selection {
+    background: var(--color-focus-soft);
+    color: var(--color-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

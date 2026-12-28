@@ -1,0 +1,41 @@
+# Docker Compose
+/.env
+/.env.*
+!/.env.example
+
+# Backend
+/server/.env
+/server/.gradle/
+/server/build/
+/server/bin/
+/server/out/
+/uploads/
+
+# Frontend
+/client/node_modules/
+/client/dist/
+/client/dist-ssr/
+/client/.env
+/client/.env.*
+!/client/.env.example
+/client/logs/
+/client/*.log
+/client/.eslintcache
+
+# IDEs
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+/server/nbproject/private/
+/server/nbbuild/
+/server/nbdist/
+/server/.nb-gradle/
