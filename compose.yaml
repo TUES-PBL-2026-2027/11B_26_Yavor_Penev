@@ -12,6 +12,8 @@ services:
       - "127.0.0.1:${DB_PORT:?Set DB_PORT in .env}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql
+    networks:
+      - backend_network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 10s
@@ -44,6 +46,9 @@ services:
       - "127.0.0.1:${SERVER_PORT:?Set SERVER_PORT in .env}:7070"
     volumes:
       - uploads_data:/app/uploads
+    networks:
+      - backend_network
+      - frontend_network
     depends_on:
       database:
         condition: service_healthy
@@ -64,6 +69,8 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${CLIENT_PORT:?Set CLIENT_PORT in .env}:80"
+    networks:
+      - frontend_network
     depends_on:
       server:
         condition: service_healthy
@@ -77,3 +84,9 @@ services:
 volumes:
   postgres_data:
   uploads_data:
+
+networks:
+  backend_network:
+    driver: bridge
+  frontend_network:
+    driver: bridge
